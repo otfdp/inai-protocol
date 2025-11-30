@@ -318,7 +318,7 @@ python examples/simple_miner.py \
 
 ### General Support
 
-- 💬 Discord: https://discord.gg/inai
+- 💬 Discord: https://discord.gg/uc8Z9B7Xzj
 - 📧 Email: support@inai.network
 - 🐛 Bugs: GitHub Issues
 - 💡 Ideas: GitHub Discussions
@@ -456,10 +456,10 @@ These docs aim to:
 
 | Resource | Link |
 |----------|------|
-| Main Site | https://councilofinai.com |
-| GitHub | https://github.com/inai-project |
-| Discord | https://discord.gg/inai |
-| Twitter | https://twitter.com/CouncilOfINAI |
+| Main Site | https://www.councilofinai.com |
+| GitHub | https://github.com/inai-protocol |
+| Discord | https://discord.gg/uc8Z9B7Xzj |
+| Twitter | https://twitter.com/CouncilOfInai |
 | BaseScan | https://basescan.org/address/0x8Bc... |
 | Documentation | You're here! |
 
