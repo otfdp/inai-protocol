@@ -1,0 +1,67 @@
+# INAI Project .gitignore
+
+# Secrets & Config
+.env
+.env.local
+*.key
+*.pem
+miner_config.json
+.config/
+secrets/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+build/
+dist/
+*.egg-info/
+
+# Node
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.npm
+.pnpm-debug.log*
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+pm2/
+.pm2/
+
+# Proofs (can be large)
+proofs/*.json
+proofs/*.proof
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Deployment
+*.img
+*.iso
+master-images/
+
+# Temporary
+tmp/
+temp/
+*.tmp

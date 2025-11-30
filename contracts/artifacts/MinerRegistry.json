@@ -1,0 +1,862 @@
+{
+  "_format": "hh-sol-artifact-1",
+  "contractName": "MinerRegistry",
+  "sourceName": "contracts/MinerRegistry.sol",
+  "abi": [
+    {
+      "inputs": [],
+      "stateMutability": "nonpayable",
+      "type": "constructor"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "sender",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256",
+          "name": "balance",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "needed",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "tokenId",
+          "type": "uint256"
+        }
+      ],
+      "name": "ERC1155InsufficientBalance",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "approver",
+          "type": "address"
+        }
+      ],
+      "name": "ERC1155InvalidApprover",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "idsLength",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "valuesLength",
+          "type": "uint256"
+        }
+      ],
+      "name": "ERC1155InvalidArrayLength",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "operator",
+          "type": "address"
+        }
+      ],
+      "name": "ERC1155InvalidOperator",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "receiver",
+          "type": "address"
+        }
+      ],
+      "name": "ERC1155InvalidReceiver",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "sender",
+          "type": "address"
+        }
+      ],
+      "name": "ERC1155InvalidSender",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "operator",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "owner",
+          "type": "address"
+        }
+      ],
+      "name": "ERC1155MissingApprovalForAll",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "owner",
+          "type": "address"
+        }
+      ],
+      "name": "OwnableInvalidOwner",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "account",
+          "type": "address"
+        }
+      ],
+      "name": "OwnableUnauthorizedAccount",
+      "type": "error"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "account",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "operator",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "bool",
+          "name": "approved",
+          "type": "bool"
+        }
+      ],
+      "name": "ApprovalForAll",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "minerType",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "newMaxSupply",
+          "type": "uint256"
+        }
+      ],
+      "name": "MaxSupplyUpdated",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "minerType",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "string",
+          "name": "name",
+          "type": "string"
+        }
+      ],
+      "name": "MinerNameSet",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "wallet",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "minerType",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "string",
+          "name": "minerName",
+          "type": "string"
+        }
+      ],
+      "name": "MinerRegistered",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "previousOwner",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "newOwner",
+          "type": "address"
+        }
+      ],
+      "name": "OwnershipTransferred",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "operator",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "from",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "to",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256[]",
+          "name": "ids",
+          "type": "uint256[]"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256[]",
+          "name": "values",
+          "type": "uint256[]"
+        }
+      ],
+      "name": "TransferBatch",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "operator",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "from",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "to",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "id",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "value",
+          "type": "uint256"
+        }
+      ],
+      "name": "TransferSingle",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "string",
+          "name": "value",
+          "type": "string"
+        },
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "id",
+          "type": "uint256"
+        }
+      ],
+      "name": "URI",
+      "type": "event"
+    },
+    {
+      "inputs": [],
+      "name": "DEFAULT_MAX_SUPPLY",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "MAX_MINER_TYPES",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "account",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256",
+          "name": "id",
+          "type": "uint256"
+        }
+      ],
+      "name": "balanceOf",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address[]",
+          "name": "accounts",
+          "type": "address[]"
+        },
+        {
+          "internalType": "uint256[]",
+          "name": "ids",
+          "type": "uint256[]"
+        }
+      ],
+      "name": "balanceOfBatch",
+      "outputs": [
+        {
+          "internalType": "uint256[]",
+          "name": "",
+          "type": "uint256[]"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "wallet",
+          "type": "address"
+        }
+      ],
+      "name": "getMinerType",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "_minerType",
+          "type": "uint256"
+        }
+      ],
+      "name": "getRemainingSlots",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "wallet",
+          "type": "address"
+        }
+      ],
+      "name": "hasMinerNFT",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "name": "hasRegistered",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "account",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "operator",
+          "type": "address"
+        }
+      ],
+      "name": "isApprovedForAll",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "name": "maxSupply",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "name": "minerNames",
+      "outputs": [
+        {
+          "internalType": "string",
+          "name": "",
+          "type": "string"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "name": "minerType",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "to",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256",
+          "name": "_minerType",
+          "type": "uint256"
+        }
+      ],
+      "name": "mintOfficial",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "owner",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "renounceOwnership",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "_minerType",
+          "type": "uint256"
+        }
+      ],
+      "name": "requestMinerNFT",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "from",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "to",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256[]",
+          "name": "ids",
+          "type": "uint256[]"
+        },
+        {
+          "internalType": "uint256[]",
+          "name": "amounts",
+          "type": "uint256[]"
+        },
+        {
+          "internalType": "bytes",
+          "name": "data",
+          "type": "bytes"
+        }
+      ],
+      "name": "safeBatchTransferFrom",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "from",
+          "type": "address"
+        },
+        {
+          "internalType": "address",
+          "name": "to",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256",
+          "name": "id",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "amount",
+          "type": "uint256"
+        },
+        {
+          "internalType": "bytes",
+          "name": "data",
+          "type": "bytes"
+        }
+      ],
+      "name": "safeTransferFrom",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "operator",
+          "type": "address"
+        },
+        {
+          "internalType": "bool",
+          "name": "approved",
+          "type": "bool"
+        }
+      ],
+      "name": "setApprovalForAll",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "_minerType",
+          "type": "uint256"
+        },
+        {
+          "internalType": "string",
+          "name": "name",
+          "type": "string"
+        }
+      ],
+      "name": "setMinerName",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256[]",
+          "name": "types",
+          "type": "uint256[]"
+        },
+        {
+          "internalType": "string[]",
+          "name": "names",
+          "type": "string[]"
+        }
+      ],
+      "name": "setMinerNamesBatch",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "string",
+          "name": "newuri",
+          "type": "string"
+        }
+      ],
+      "name": "setURI",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "name": "soulbound",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes4",
+          "name": "interfaceId",
+          "type": "bytes4"
+        }
+      ],
+      "name": "supportsInterface",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "name": "totalMinted",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "newOwner",
+          "type": "address"
+        }
+      ],
+      "name": "transferOwnership",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "_minerType",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "newMax",
+          "type": "uint256"
+        }
+      ],
+      "name": "updateMaxSupply",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "name": "uri",
+      "outputs": [
+        {
+          "internalType": "string",
+          "name": "",
+          "type": "string"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    }
+  ],
+  "bytecode": "0x60806040523480156200001157600080fd5b503360405180606001604052806028815260200162004379602891396200003e816200013960201b60201c565b50600073ffffffffffffffffffffffffffffffffffffffff168173ffffffffffffffffffffffffffffffffffffffff1603620000b45760006040517f1e4fbdf7000000000000000000000000000000000000000000000000000000008152600401620000ab919062000259565b60405180910390fd5b620000c5816200014e60201b60201c565b506000600190505b603c8111620001325760016004600083815260200190815260200160002060006101000a81548160ff0219169083151502179055506103e8600560008381526020019081526020016000208190555080806200012990620002af565b915050620000cd565b5062000653565b80600290816200014a91906200056c565b5050565b6000600360009054906101000a900473ffffffffffffffffffffffffffffffffffffffff16905081600360006101000a81548173ffffffffffffffffffffffffffffffffffffffff021916908373ffffffffffffffffffffffffffffffffffffffff1602179055508173ffffffffffffffffffffffffffffffffffffffff168173ffffffffffffffffffffffffffffffffffffffff167f8be0079c531659141344cd1fd0a4f28419497f9722a3daafe3b4186f6b6457e060405160405180910390a35050565b600073ffffffffffffffffffffffffffffffffffffffff82169050919050565b6000620002418262000214565b9050919050565b620002538162000234565b82525050565b600060208201905062000270600083018462000248565b92915050565b7f4e487b7100000000000000000000000000000000000000000000000000000000600052601160045260246000fd5b6000819050919050565b6000620002bc82620002a5565b91507fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff8203620002f157620002f062000276565b5b600182019050919050565b600081519050919050565b7f4e487b7100000000000000000000000000000000000000000000000000000000600052604160045260246000fd5b7f4e487b7100000000000000000000000000000000000000000000000000000000600052602260045260246000fd5b600060028204905060018216806200037e57607f821691505b60208210810362000394576200039362000336565b5b50919050565b60008190508160005260206000209050919050565b60006020601f8301049050919050565b600082821b905092915050565b600060088302620003fe7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff82620003bf565b6200040a8683620003bf565b95508019841693508086168417925050509392505050565b6000819050919050565b60006200044d620004476200044184620002a5565b62000422565b620002a5565b9050919050565b6000819050919050565b62000469836200042c565b62000481620004788262000454565b848454620003cc565b825550505050565b600090565b6200049862000489565b620004a58184846200045e565b505050565b5b81811015620004cd57620004c16000826200048e565b600181019050620004ab565b5050565b601f8211156200051c57620004e6816200039a565b620004f184620003af565b8101602085101562000501578190505b620005196200051085620003af565b830182620004aa565b50505b505050565b600082821c905092915050565b6000620005416000198460080262000521565b1980831691505092915050565b60006200055c83836200052e565b9150826002028217905092915050565b6200057782620002fc565b67ffffffffffffffff81111562000593576200059262000307565b5b6200059f825462000365565b620005ac828285620004d1565b600060209050601f831160018114620005e45760008415620005cf578287015190505b620005db85826200054e565b8655506200064b565b601f198416620005f4866200039a565b60005b828110156200061e57848901518255600182019150602085019450602081019050620005f7565b868310156200063e57848901516200063a601f8916826200052e565b8355505b6001600288020188555050505b505050505050565b613d1680620006636000396000f3fe608060405234801561001057600080fd5b50600436106101c35760003560e01c8063869f7594116100f9578063b7d4400a11610097578063e7ae1b9d11610071578063e7ae1b9d1461054c578063e985e9c51461057c578063f242432a146105ac578063f2fde38b146105c8576101c3565b8063b7d4400a146104e4578063df1ae4bb14610500578063df83935f14610530576101c3565b8063994ebec2116100d3578063994ebec21461044c5780639d7f4ebf14610468578063a0d0352614610498578063a22cb465146104c8576101c3565b8063869f7594146103e0578063898f595e146104105780638da5cb5b1461042e576101c3565b80632eb2c2d61161016657806364dc8b1c1161014057806364dc8b1c1461035a5780636eec221214610376578063715018a6146103a65780637a181597146103b0576101c3565b80632eb2c2d6146102de5780634e1273f4146102fa57806354d252d11461032a576101c3565b806304856cb3116101a257806304856cb3146102445780630e89341c14610262578063231d573614610292578063238e875f146102c2576101c3565b8062fdd58e146101c857806301ffc9a7146101f857806302fe530514610228575b600080fd5b6101e260048036038101906101dd919061266a565b6105e4565b6040516101ef91906126b9565b60405180910390f35b610212600480360381019061020d919061272c565b61063e565b60405161021f9190612774565b60405180910390f35b610242600480360381019061023d91906128d5565b610720565b005b61024c610734565b60405161025991906126b9565b60405180910390f35b61027c6004803603810190610277919061291e565b61073a565b60405161028991906129ca565b60405180910390f35b6102ac60048036038101906102a791906129ec565b6107ce565b6040516102b99190612774565b60405180910390f35b6102dc60048036038101906102d79190612a19565b610824565b005b6102f860048036038101906102f39190612bc2565b610927565b005b610314600480360381019061030f9190612d54565b6109d6565b6040516103219190612e8a565b60405180910390f35b610344600480360381019061033f919061291e565b610ae5565b60405161035191906129ca565b60405180910390f35b610374600480360381019061036f919061291e565b610b85565b005b610390600480360381019061038b919061291e565b610e10565b60405161039d91906126b9565b60405180910390f35b6103ae610e9c565b005b6103ca60048036038101906103c5919061291e565b610eb0565b6040516103d79190612774565b60405180910390f35b6103fa60048036038101906103f5919061291e565b610ed0565b60405161040791906126b9565b60405180910390f35b610418610ee8565b60405161042591906126b9565b60405180910390f35b610436610eed565b6040516104439190612ebb565b60405180910390f35b6104666004803603810190610461919061266a565b610f17565b005b610482600480360381019061047d919061291e565b6111ab565b60405161048f91906126b9565b60405180910390f35b6104b260048036038101906104ad91906129ec565b6111c3565b6040516104bf9190612774565b60405180910390f35b6104e260048036038101906104dd9190612f02565b6111e3565b005b6104fe60048036038101906104f99190612f9d565b6111f9565b005b61051a600480360381019061051591906129ec565b6112b4565b60405161052791906126b9565b60405180910390f35b61054a600480360381019061054591906130a9565b6112fd565b005b610566600480360381019061056191906129ec565b6114cd565b60405161057391906126b9565b60405180910390f35b6105966004803603810190610591919061312a565b6114e5565b6040516105a39190612774565b60405180910390f35b6105c660048036038101906105c1919061316a565b611579565b005b6105e260048036038101906105dd91906129ec565b6115ee565b005b600080600083815260200190815260200160002060008473ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff16815260200190815260200160002054905092915050565b60007fd9b67a26000000000000000000000000000000000000000000000000000000007bffffffffffffffffffffffffffffffffffffffffffffffffffffffff1916827bffffffffffffffffffffffffffffffffffffffffffffffffffffffff1916148061070957507f0e89341c000000000000000000000000000000000000000000000000000000007bffffffffffffffffffffffffffffffffffffffffffffffffffffffff1916827bffffffffffffffffffffffffffffffffffffffffffffffffffffffff1916145b80610719575061071882611674565b5b9050919050565b6107286116de565b61073181611765565b50565b6103e881565b60606002805461074990613230565b80601f016020809104026020016040519081016040528092919081815260200182805461077590613230565b80156107c25780601f10610797576101008083540402835291602001916107c2565b820191906000526020600020905b8154815290600101906020018083116107a557829003601f168201915b50505050509050919050565b6000600760008373ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff16815260200190815260200160002060009054906101000a900460ff169050919050565b61082c6116de565b6001821015801561083e5750603c8211155b61087d576040517f08c379a0000000000000000000000000000000000000000000000000000000008152600401610874906132ad565b60405180910390fd5b60066000838152602001908152602001600020548110156108d3576040517f08c379a00000000000000000000000000000000000000000000000000000000081526004016108ca90613319565b60405180910390fd5b806005600084815260200190815260200160002081905550817f44ecfc706d63e347851cfd40acfa6cf2e3a41faa3e8b460210c03938e84a91ad8260405161091b91906126b9565b60405180910390a25050565b60005b83518110156109c1576004600085838151811061094a57610949613339565b5b6020026020010151815260200190815260200160002060009054906101000a900460ff16156109ae576040517f08c379a00000000000000000000000000000000000000000000000000000000081526004016109a5906133b4565b60405180910390fd5b80806109b990613403565b91505061092a565b506109cf8585858585611778565b5050505050565b60608151835114610a2257815183516040517f5b059991000000000000000000000000000000000000000000000000000000008152600401610a1992919061344b565b60405180910390fd5b6000835167ffffffffffffffff811115610a3f57610a3e6127aa565b5b604051908082528060200260200182016040528015610a6d5781602001602082028036833780820191505090505b50905060005b8451811015610ada57610aaa610a92828761182090919063ffffffff16565b610aa5838761183490919063ffffffff16565b6105e4565b828281518110610abd57610abc613339565b5b60200260200101818152505080610ad390613403565b9050610a73565b508091505092915050565b60096020528060005260406000206000915090508054610b0490613230565b80601f0160208091040260200160405190810160405280929190818152602001828054610b3090613230565b8015610b7d5780601f10610b5257610100808354040283529160200191610b7d565b820191906000526020600020905b815481529060010190602001808311610b6057829003601f168201915b505050505081565b60018110158015610b975750603c8111155b610bd6576040517f08c379a0000000000000000000000000000000000000000000000000000000008152600401610bcd906132ad565b60405180910390fd5b600760003373ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff16815260200190815260200160002060009054906101000a900460ff1615610c63576040517f08c379a0000000000000000000000000000000000000000000000000000000008152600401610c5a906134c0565b60405180910390fd5b6005600082815260200190815260200160002054600660008381526020019081526020016000205410610ccb576040517f08c379a0000000000000000000000000000000000000000000000000000000008152600401610cc29061352c565b60405180910390fd5b610ce73382600160405180602001604052806000815250611848565b6001600760003373ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff16815260200190815260200160002060006101000a81548160ff02191690831515021790555080600860003373ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff16815260200190815260200160002081905550600660008281526020019081526020016000206000815480929190610da790613403565b9190505550803373ffffffffffffffffffffffffffffffffffffffff167f4263ac2fd9d46a860a5f299a86b02a73ddd73b7b348ccd9fbba466e5d447e92360096000858152602001908152602001600020604051610e0591906135e5565b60405180910390a350565b600060018210158015610e245750603c8211155b610e63576040517f08c379a0000000000000000000000000000000000000000000000000000000008152600401610e5a906132ad565b60405180910390fd5b60066000838152602001908152602001600020546005600084815260200190815260200160002054610e959190613607565b9050919050565b610ea46116de565b610eae60006118e1565b565b60046020528060005260406000206000915054906101000a900460ff1681565b60056020528060005260406000206000915090505481565b603c81565b6000600360009054906101000a900473ffffffffffffffffffffffffffffffffffffffff16905090565b610f1f6116de565b60018110158015610f315750603c8111155b610f70576040517f08c379a0000000000000000000000000000000000000000000000000000000008152600401610f67906132ad565b60405180910390fd5b600760008373ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff16815260200190815260200160002060009054906101000a900460ff1615610ffd576040517f08c379a0000000000000000000000000000000000000000000000000000000008152600401610ff4906134c0565b60405180910390fd5b6005600082815260200190815260200160002054600660008381526020019081526020016000205410611065576040517f08c379a000000000000000000000000000000000000000000000000000000000815260040161105c9061352c565b60405180910390fd5b6110818282600160405180602001604052806000815250611848565b6001600760008473ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff16815260200190815260200160002060006101000a81548160ff02191690831515021790555080600860008473ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff1681526020019081526020016000208190555060066000828152602001908152602001600020600081548092919061114190613403565b9190505550808273ffffffffffffffffffffffffffffffffffffffff167f4263ac2fd9d46a860a5f299a86b02a73ddd73b7b348ccd9fbba466e5d447e9236009600085815260200190815260200160002060405161119f91906135e5565b60405180910390a35050565b60066020528060005260406000206000915090505481565b60076020528060005260406000206000915054906101000a900460ff1681565b6111f56111ee6119a7565b83836119af565b5050565b6112016116de565b600183101580156112135750603c8311155b611252576040517f08c379a0000000000000000000000000000000000000000000000000000000008152600401611249906132ad565b60405180910390fd5b81816009600086815260200190815260200160002091826112749291906137dd565b50827fb0f03813de6a98b9ce4e067f6cdc26d6954606a32c4f6d5b280fb2ffd23c314483836040516112a79291906138da565b60405180910390a2505050565b6000600860008373ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff168152602001908152602001600020549050919050565b6113056116de565b81819050848490501461134d576040517f08c379a00000000000000000000000000000000000000000000000000000000081526004016113449061394a565b60405180910390fd5b60005b848490508110156114c65760018585838181106113705761136f613339565b5b905060200201351015801561139f5750603c85858381811061139557611394613339565b5b9050602002013511155b6113de576040517f08c379a00000000000000000000000000000000000000000000000000000000081526004016113d5906132ad565b60405180910390fd5b8282828181106113f1576113f0613339565b5b90506020028101906114039190613979565b6009600088888681811061141a57611419613339565b5b905060200201358152602001908152602001600020918261143c9291906137dd565b508484828181106114505761144f613339565b5b905060200201357fb0f03813de6a98b9ce4e067f6cdc26d6954606a32c4f6d5b280fb2ffd23c314484848481811061148b5761148a613339565b5b905060200281019061149d9190613979565b6040516114ab9291906138da565b60405180910390a280806114be90613403565b915050611350565b5050505050565b60086020528060005260406000206000915090505481565b6000600160008473ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff16815260200190815260200160002060008373ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff16815260200190815260200160002060009054906101000a900460ff16905092915050565b6004600084815260200190815260200160002060009054906101000a900460ff16156115da576040517f08c379a00000000000000000000000000000000000000000000000000000000081526004016115d1906133b4565b60405180910390fd5b6115e78585858585611b1f565b5050505050565b6115f66116de565b600073ffffffffffffffffffffffffffffffffffffffff168173ffffffffffffffffffffffffffffffffffffffff16036116685760006040517f1e4fbdf700000000000000000000000000000000000000000000000000000000815260040161165f9190612ebb565b60405180910390fd5b611671816118e1565b50565b60007f01ffc9a7000000000000000000000000000000000000000000000000000000007bffffffffffffffffffffffffffffffffffffffffffffffffffffffff1916827bffffffffffffffffffffffffffffffffffffffffffffffffffffffff1916149050919050565b6116e66119a7565b73ffffffffffffffffffffffffffffffffffffffff16611704610eed565b73ffffffffffffffffffffffffffffffffffffffff1614611763576117276119a7565b6040517f118cdaa700000000000000000000000000000000000000000000000000000000815260040161175a9190612ebb565b60405180910390fd5b565b806002908161177491906139dc565b5050565b60006117826119a7565b90508073ffffffffffffffffffffffffffffffffffffffff168673ffffffffffffffffffffffffffffffffffffffff16141580156117c757506117c586826114e5565b155b1561180b5780866040517fe237d922000000000000000000000000000000000000000000000000000000008152600401611802929190613aae565b60405180910390fd5b6118188686868686611bc7565b505050505050565b600060208202602084010151905092915050565b600060208202602084010151905092915050565b600073ffffffffffffffffffffffffffffffffffffffff168473ffffffffffffffffffffffffffffffffffffffff16036118ba5760006040517f57f447ce0000000000000000000000000000000000000000000000000000000081526004016118b19190612ebb565b60405180910390fd5b6000806118c78585611cbf565b915091506118d9600087848487611cef565b505050505050565b6000600360009054906101000a900473ffffffffffffffffffffffffffffffffffffffff16905081600360006101000a81548173ffffffffffffffffffffffffffffffffffffffff021916908373ffffffffffffffffffffffffffffffffffffffff1602179055508173ffffffffffffffffffffffffffffffffffffffff168173ffffffffffffffffffffffffffffffffffffffff167f8be0079c531659141344cd1fd0a4f28419497f9722a3daafe3b4186f6b6457e060405160405180910390a35050565b600033905090565b600073ffffffffffffffffffffffffffffffffffffffff168273ffffffffffffffffffffffffffffffffffffffff1603611a215760006040517fced3e100000000000000000000000000000000000000000000000000000000008152600401611a189190612ebb565b60405180910390fd5b80600160008573ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff16815260200190815260200160002060008473ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff16815260200190815260200160002060006101000a81548160ff0219169083151502179055508173ffffffffffffffffffffffffffffffffffffffff168373ffffffffffffffffffffffffffffffffffffffff167f17307eab39ab6107e8899845ad3d59bd9653f200f220920489ca2b5937696c3183604051611b129190612774565b60405180910390a3505050565b6000611b296119a7565b90508073ffffffffffffffffffffffffffffffffffffffff168673ffffffffffffffffffffffffffffffffffffffff1614158015611b6e5750611b6c86826114e5565b155b15611bb25780866040517fe237d922000000000000000000000000000000000000000000000000000000008152600401611ba9929190613aae565b60405180910390fd5b611bbf8686868686611da1565b505050505050565b600073ffffffffffffffffffffffffffffffffffffffff168473ffffffffffffffffffffffffffffffffffffffff1603611c395760006040517f57f447ce000000000000000000000000000000000000000000000000000000008152600401611c309190612ebb565b60405180910390fd5b600073ffffffffffffffffffffffffffffffffffffffff168573ffffffffffffffffffffffffffffffffffffffff1603611cab5760006040517f01a83514000000000000000000000000000000000000000000000000000000008152600401611ca29190612ebb565b60405180910390fd5b611cb88585858585611cef565b5050505050565b60608060405191506001825283602083015260408201905060018152826020820152604081016040529250929050565b611cfb85858585611eac565b600073ffffffffffffffffffffffffffffffffffffffff168473ffffffffffffffffffffffffffffffffffffffff1614611d9a576000611d396119a7565b90506001845103611d89576000611d5a60008661183490919063ffffffff16565b90506000611d7260008661183490919063ffffffff16565b9050611d8283898985858961225a565b5050611d98565b611d9781878787878761240e565b5b505b5050505050565b600073ffffffffffffffffffffffffffffffffffffffff168473ffffffffffffffffffffffffffffffffffffffff1603611e135760006040517f57f447ce000000000000000000000000000000000000000000000000000000008152600401611e0a9190612ebb565b60405180910390fd5b600073ffffffffffffffffffffffffffffffffffffffff168573ffffffffffffffffffffffffffffffffffffffff1603611e855760006040517f01a83514000000000000000000000000000000000000000000000000000000008152600401611e7c9190612ebb565b60405180910390fd5b600080611e928585611cbf565b91509150611ea38787848487611cef565b50505050505050565b8051825114611ef657815181516040517f5b059991000000000000000000000000000000000000000000000000000000008152600401611eed92919061344b565b60405180910390fd5b6000611f006119a7565b905060005b8351811015612115576000611f23828661183490919063ffffffff16565b90506000611f3a838661183490919063ffffffff16565b9050600073ffffffffffffffffffffffffffffffffffffffff168873ffffffffffffffffffffffffffffffffffffffff161461206757600080600084815260200190815260200160002060008a73ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff1681526020019081526020016000205490508181101561200f57888183856040517f03dee4c50000000000000000000000000000000000000000000000000000000081526004016120069493929190613ad7565b60405180910390fd5b81810360008085815260200190815260200160002060008b73ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff16815260200190815260200160002081905550505b600073ffffffffffffffffffffffffffffffffffffffff168773ffffffffffffffffffffffffffffffffffffffff1614612102578060008084815260200190815260200160002060008973ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff16815260200190815260200160002060008282546120fa9190613b1c565b925050819055505b50508061210e90613403565b9050611f05565b5060018351036121d457600061213560008561183490919063ffffffff16565b9050600061214d60008561183490919063ffffffff16565b90508573ffffffffffffffffffffffffffffffffffffffff168773ffffffffffffffffffffffffffffffffffffffff168473ffffffffffffffffffffffffffffffffffffffff167fc3d58168c5ae7397731d063d5bbf3d657854427343f4c083240f7aacaa2d0f6285856040516121c592919061344b565b60405180910390a45050612253565b8373ffffffffffffffffffffffffffffffffffffffff168573ffffffffffffffffffffffffffffffffffffffff168273ffffffffffffffffffffffffffffffffffffffff167f4a39dc06d4c0dbc64b70af90fd698a233a518aa5d07e595d983b8c0526c8f7fb868660405161224a929190613b50565b60405180910390a45b5050505050565b60008473ffffffffffffffffffffffffffffffffffffffff163b1115612406578373ffffffffffffffffffffffffffffffffffffffff1663f23a6e6187878686866040518663ffffffff1660e01b81526004016122bb959493929190613bdc565b6020604051808303816000875af19250505080156122f757506040513d601f19601f820116820180604052508101906122f49190613c4b565b60015b61237b573d8060008114612327576040519150601f19603f3d011682016040523d82523d6000602084013e61232c565b606091505b50600081510361237357846040517f57f447ce00000000000000000000000000000000000000000000000000000000815260040161236a9190612ebb565b60405180910390fd5b805160208201fd5b63f23a6e6160e01b7bffffffffffffffffffffffffffffffffffffffffffffffffffffffff1916817bffffffffffffffffffffffffffffffffffffffffffffffffffffffff19161461240457846040517f57f447ce0000000000000000000000000000000000000000000000000000000081526004016123fb9190612ebb565b60405180910390fd5b505b505050505050565b60008473ffffffffffffffffffffffffffffffffffffffff163b11156125ba578373ffffffffffffffffffffffffffffffffffffffff1663bc197c8187878686866040518663ffffffff1660e01b815260040161246f959493929190613c78565b6020604051808303816000875af19250505080156124ab57506040513d601f19601f820116820180604052508101906124a89190613c4b565b60015b61252f573d80600081146124db576040519150601f19603f3d011682016040523d82523d6000602084013e6124e0565b606091505b50600081510361252757846040517f57f447ce00000000000000000000000000000000000000000000000000000000815260040161251e9190612ebb565b60405180910390fd5b805160208201fd5b63bc197c8160e01b7bffffffffffffffffffffffffffffffffffffffffffffffffffffffff1916817bffffffffffffffffffffffffffffffffffffffffffffffffffffffff1916146125b857846040517f57f447ce0000000000000000000000000000000000000000000000000000000081526004016125af9190612ebb565b60405180910390fd5b505b505050505050565b6000604051905090565b600080fd5b600080fd5b600073ffffffffffffffffffffffffffffffffffffffff82169050919050565b6000612601826125d6565b9050919050565b612611816125f6565b811461261c57600080fd5b50565b60008135905061262e81612608565b92915050565b6000819050919050565b61264781612634565b811461265257600080fd5b50565b6000813590506126648161263e565b92915050565b60008060408385031215612681576126806125cc565b5b600061268f8582860161261f565b92505060206126a085828601612655565b9150509250929050565b6126b381612634565b82525050565b60006020820190506126ce60008301846126aa565b92915050565b60007fffffffff0000000000000000000000000000000000000000000000000000000082169050919050565b612709816126d4565b811461271457600080fd5b50565b60008135905061272681612700565b92915050565b600060208284031215612742576127416125cc565b5b600061275084828501612717565b91505092915050565b60008115159050919050565b61276e81612759565b82525050565b60006020820190506127896000830184612765565b92915050565b600080fd5b600080fd5b6000601f19601f8301169050919050565b7f4e487b7100000000000000000000000000000000000000000000000000000000600052604160045260246000fd5b6127e282612799565b810181811067ffffffffffffffff82111715612801576128006127aa565b5b80604052505050565b60006128146125c2565b905061282082826127d9565b919050565b600067ffffffffffffffff8211156128405761283f6127aa565b5b61284982612799565b9050602081019050919050565b82818337600083830152505050565b600061287861287384612825565b61280a565b90508281526020810184848401111561289457612893612794565b5b61289f848285612856565b509392505050565b600082601f8301126128bc576128bb61278f565b5b81356128cc848260208601612865565b91505092915050565b6000602082840312156128eb576128ea6125cc565b5b600082013567ffffffffffffffff811115612909576129086125d1565b5b612915848285016128a7565b91505092915050565b600060208284031215612934576129336125cc565b5b600061294284828501612655565b91505092915050565b600081519050919050565b600082825260208201905092915050565b60005b8381101561298557808201518184015260208101905061296a565b60008484015250505050565b600061299c8261294b565b6129a68185612956565b93506129b6818560208601612967565b6129bf81612799565b840191505092915050565b600060208201905081810360008301526129e48184612991565b905092915050565b600060208284031215612a0257612a016125cc565b5b6000612a108482850161261f565b91505092915050565b60008060408385031215612a3057612a2f6125cc565b5b6000612a3e85828601612655565b9250506020612a4f85828601612655565b9150509250929050565b600067ffffffffffffffff821115612a7457612a736127aa565b5b602082029050602081019050919050565b600080fd5b6000612a9d612a9884612a59565b61280a565b90508083825260208201905060208402830185811115612ac057612abf612a85565b5b835b81811015612ae95780612ad58882612655565b845260208401935050602081019050612ac2565b5050509392505050565b600082601f830112612b0857612b0761278f565b5b8135612b18848260208601612a8a565b91505092915050565b600067ffffffffffffffff821115612b3c57612b3b6127aa565b5b612b4582612799565b9050602081019050919050565b6000612b65612b6084612b21565b61280a565b905082815260208101848484011115612b8157612b80612794565b5b612b8c848285612856565b509392505050565b600082601f830112612ba957612ba861278f565b5b8135612bb9848260208601612b52565b91505092915050565b600080600080600060a08688031215612bde57612bdd6125cc565b5b6000612bec8882890161261f565b9550506020612bfd8882890161261f565b945050604086013567ffffffffffffffff811115612c1e57612c1d6125d1565b5b612c2a88828901612af3565b935050606086013567ffffffffffffffff811115612c4b57612c4a6125d1565b5b612c5788828901612af3565b925050608086013567ffffffffffffffff811115612c7857612c776125d1565b5b612c8488828901612b94565b9150509295509295909350565b600067ffffffffffffffff821115612cac57612cab6127aa565b5b602082029050602081019050919050565b6000612cd0612ccb84612c91565b61280a565b90508083825260208201905060208402830185811115612cf357612cf2612a85565b5b835b81811015612d1c5780612d08888261261f565b845260208401935050602081019050612cf5565b5050509392505050565b600082601f830112612d3b57612d3a61278f565b5b8135612d4b848260208601612cbd565b91505092915050565b60008060408385031215612d6b57612d6a6125cc565b5b600083013567ffffffffffffffff811115612d8957612d886125d1565b5b612d9585828601612d26565b925050602083013567ffffffffffffffff811115612db657612db56125d1565b5b612dc285828601612af3565b9150509250929050565b600081519050919050565b600082825260208201905092915050565b6000819050602082019050919050565b612e0181612634565b82525050565b6000612e138383612df8565b60208301905092915050565b6000602082019050919050565b6000612e3782612dcc565b612e418185612dd7565b9350612e4c83612de8565b8060005b83811015612e7d578151612e648882612e07565b9750612e6f83612e1f565b925050600181019050612e50565b5085935050505092915050565b60006020820190508181036000830152612ea48184612e2c565b905092915050565b612eb5816125f6565b82525050565b6000602082019050612ed06000830184612eac565b92915050565b612edf81612759565b8114612eea57600080fd5b50565b600081359050612efc81612ed6565b92915050565b60008060408385031215612f1957612f186125cc565b5b6000612f278582860161261f565b9250506020612f3885828601612eed565b9150509250929050565b600080fd5b60008083601f840112612f5d57612f5c61278f565b5b8235905067ffffffffffffffff811115612f7a57612f79612f42565b5b602083019150836001820283011115612f9657612f95612a85565b5b9250929050565b600080600060408486031215612fb657612fb56125cc565b5b6000612fc486828701612655565b935050602084013567ffffffffffffffff811115612fe557612fe46125d1565b5b612ff186828701612f47565b92509250509250925092565b60008083601f8401126130135761301261278f565b5b8235905067ffffffffffffffff8111156130305761302f612f42565b5b60208301915083602082028301111561304c5761304b612a85565b5b9250929050565b60008083601f8401126130695761306861278f565b5b8235905067ffffffffffffffff81111561308657613085612f42565b5b6020830191508360208202830111156130a2576130a1612a85565b5b9250929050565b600080600080604085870312156130c3576130c26125cc565b5b600085013567ffffffffffffffff8111156130e1576130e06125d1565b5b6130ed87828801612ffd565b9450945050602085013567ffffffffffffffff8111156131105761310f6125d1565b5b61311c87828801613053565b925092505092959194509250565b60008060408385031215613141576131406125cc565b5b600061314f8582860161261f565b92505060206131608582860161261f565b9150509250929050565b600080600080600060a08688031215613186576131856125cc565b5b60006131948882890161261f565b95505060206131a58882890161261f565b94505060406131b688828901612655565b93505060606131c788828901612655565b925050608086013567ffffffffffffffff8111156131e8576131e76125d1565b5b6131f488828901612b94565b9150509295509295909350565b7f4e487b7100000000000000000000000000000000000000000000000000000000600052602260045260246000fd5b6000600282049050600182168061324857607f821691505b60208210810361325b5761325a613201565b5b50919050565b7f496e76616c6964206d696e657220747970650000000000000000000000000000600082015250565b6000613297601283612956565b91506132a282613261565b602082019050919050565b600060208201905081810360008301526132c68161328a565b9050919050565b7f43616e6e6f74207365742062656c6f772063757272656e74206d696e74656400600082015250565b6000613303601f83612956565b915061330e826132cd565b602082019050919050565b60006020820190508181036000830152613332816132f6565b9050919050565b7f4e487b7100000000000000000000000000000000000000000000000000000000600052603260045260246000fd5b7f536f756c626f756e643a2063616e6e6f74207472616e73666572000000000000600082015250565b600061339e601a83612956565b91506133a982613368565b602082019050919050565b600060208201905081810360008301526133cd81613391565b9050919050565b7f4e487b7100000000000000000000000000000000000000000000000000000000600052601160045260246000fd5b600061340e82612634565b91507fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff82036134405761343f6133d4565b5b600182019050919050565b600060408201905061346060008301856126aa565b61346d60208301846126aa565b9392505050565b7f57616c6c657420616c7265616479207265676973746572656400000000000000600082015250565b60006134aa601983612956565b91506134b582613474565b602082019050919050565b600060208201905081810360008301526134d98161349d565b9050919050565b7f4d696e65722074797065206174206d6178206361706163697479000000000000600082015250565b6000613516601a83612956565b9150613521826134e0565b602082019050919050565b6000602082019050818103600083015261354581613509565b9050919050565b60008190508160005260206000209050919050565b6000815461356e81613230565b6135788186612956565b9450600182166000811461359357600181146135a9576135dc565b60ff1983168652811515602002860193506135dc565b6135b28561354c565b60005b838110156135d4578154818901526001820191506020810190506135b5565b808801955050505b50505092915050565b600060208201905081810360008301526135ff8184613561565b905092915050565b600061361282612634565b915061361d83612634565b9250828203905081811115613635576136346133d4565b5b92915050565b600082905092915050565b60006020601f8301049050919050565b600082821b905092915050565b6000600883026136937fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff82613656565b61369d8683613656565b95508019841693508086168417925050509392505050565b6000819050919050565b60006136da6136d56136d084612634565b6136b5565b612634565b9050919050565b6000819050919050565b6136f4836136bf565b613708613700826136e1565b848454613663565b825550505050565b600090565b61371d613710565b6137288184846136eb565b505050565b5b8181101561374c57613741600082613715565b60018101905061372e565b5050565b601f821115613791576137628161354c565b61376b84613646565b8101602085101561377a578190505b61378e61378685613646565b83018261372d565b50505b505050565b600082821c905092915050565b60006137b460001984600802613796565b1980831691505092915050565b60006137cd83836137a3565b9150826002028217905092915050565b6137e7838361363b565b67ffffffffffffffff811115613800576137ff6127aa565b5b61380a8254613230565b613815828285613750565b6000601f8311600181146138445760008415613832578287013590505b61383c85826137c1565b8655506138a4565b601f1984166138528661354c565b60005b8281101561387a57848901358255600182019150602085019450602081019050613855565b868310156138975784890135613893601f8916826137a3565b8355505b6001600288020188555050505b50505050505050565b60006138b98385612956565b93506138c6838584612856565b6138cf83612799565b840190509392505050565b600060208201905081810360008301526138f58184866138ad565b90509392505050565b7f4172726179206c656e677468206d69736d617463680000000000000000000000600082015250565b6000613934601583612956565b915061393f826138fe565b602082019050919050565b6000602082019050818103600083015261396381613927565b9050919050565b600080fd5b600080fd5b600080fd5b600080833560016020038436030381126139965761399561396a565b5b80840192508235915067ffffffffffffffff8211156139b8576139b761396f565b5b6020830192506001820236038313156139d4576139d3613974565b5b509250929050565b6139e58261294b565b67ffffffffffffffff8111156139fe576139fd6127aa565b5b613a088254613230565b613a13828285613750565b600060209050601f831160018114613a465760008415613a34578287015190505b613a3e85826137c1565b865550613aa6565b601f198416613a548661354c565b60005b82811015613a7c57848901518255600182019150602085019450602081019050613a57565b86831015613a995784890151613a95601f8916826137a3565b8355505b6001600288020188555050505b505050505050565b6000604082019050613ac36000830185612eac565b613ad06020830184612eac565b9392505050565b6000608082019050613aec6000830187612eac565b613af960208301866126aa565b613b0660408301856126aa565b613b1360608301846126aa565b95945050505050565b6000613b2782612634565b9150613b3283612634565b9250828201905080821115613b4a57613b496133d4565b5b92915050565b60006040820190508181036000830152613b6a8185612e2c565b90508181036020830152613b7e8184612e2c565b90509392505050565b600081519050919050565b600082825260208201905092915050565b6000613bae82613b87565b613bb88185613b92565b9350613bc8818560208601612967565b613bd181612799565b840191505092915050565b600060a082019050613bf16000830188612eac565b613bfe6020830187612eac565b613c0b60408301866126aa565b613c1860608301856126aa565b8181036080830152613c2a8184613ba3565b90509695505050505050565b600081519050613c4581612700565b92915050565b600060208284031215613c6157613c606125cc565b5b6000613c6f84828501613c36565b91505092915050565b600060a082019050613c8d6000830188612eac565b613c9a6020830187612eac565b8181036040830152613cac8186612e2c565b90508181036060830152613cc08185612e2c565b90508181036080830152613cd48184613ba3565b9050969550505050505056fea2646970667358221220fed09898fed48351d02d02501c1271a56d2717c95eaf890254053fa14dfb3dc464736f6c6343000814003368747470733a2f2f696e61692e6e6574776f726b2f6170692f6d696e65722f7b69647d2e6a736f6e",
+  "deployedBytecode": "0x608060405234801561001057600080fd5b50600436106101c35760003560e01c8063869f7594116100f9578063b7d4400a11610097578063e7ae1b9d11610071578063e7ae1b9d1461054c578063e985e9c51461057c578063f242432a146105ac578063f2fde38b146105c8576101c3565b8063b7d4400a146104e4578063df1ae4bb14610500578063df83935f14610530576101c3565b8063994ebec2116100d3578063994ebec21461044c5780639d7f4ebf14610468578063a0d0352614610498578063a22cb465146104c8576101c3565b8063869f7594146103e0578063898f595e146104105780638da5cb5b1461042e576101c3565b80632eb2c2d61161016657806364dc8b1c1161014057806364dc8b1c1461035a5780636eec221214610376578063715018a6146103a65780637a181597146103b0576101c3565b80632eb2c2d6146102de5780634e1273f4146102fa57806354d252d11461032a576101c3565b806304856cb3116101a257806304856cb3146102445780630e89341c14610262578063231d573614610292578063238e875f146102c2576101c3565b8062fdd58e146101c857806301ffc9a7146101f857806302fe530514610228575b600080fd5b6101e260048036038101906101dd919061266a565b6105e4565b6040516101ef91906126b9565b60405180910390f35b610212600480360381019061020d919061272c565b61063e565b60405161021f9190612774565b60405180910390f35b610242600480360381019061023d91906128d5565b610720565b005b61024c610734565b60405161025991906126b9565b60405180910390f35b61027c6004803603810190610277919061291e565b61073a565b60405161028991906129ca565b60405180910390f35b6102ac60048036038101906102a791906129ec565b6107ce565b6040516102b99190612774565b60405180910390f35b6102dc60048036038101906102d79190612a19565b610824565b005b6102f860048036038101906102f39190612bc2565b610927565b005b610314600480360381019061030f9190612d54565b6109d6565b6040516103219190612e8a565b60405180910390f35b610344600480360381019061033f919061291e565b610ae5565b60405161035191906129ca565b60405180910390f35b610374600480360381019061036f919061291e565b610b85565b005b610390600480360381019061038b919061291e565b610e10565b60405161039d91906126b9565b60405180910390f35b6103ae610e9c565b005b6103ca60048036038101906103c5919061291e565b610eb0565b6040516103d79190612774565b60405180910390f35b6103fa60048036038101906103f5919061291e565b610ed0565b60405161040791906126b9565b60405180910390f35b610418610ee8565b60405161042591906126b9565b60405180910390f35b610436610eed565b6040516104439190612ebb565b60405180910390f35b6104666004803603810190610461919061266a565b610f17565b005b610482600480360381019061047d919061291e565b6111ab565b60405161048f91906126b9565b60405180910390f35b6104b260048036038101906104ad91906129ec565b6111c3565b6040516104bf9190612774565b60405180910390f35b6104e260048036038101906104dd9190612f02565b6111e3565b005b6104fe60048036038101906104f99190612f9d565b6111f9565b005b61051a600480360381019061051591906129ec565b6112b4565b60405161052791906126b9565b60405180910390f35b61054a600480360381019061054591906130a9565b6112fd565b005b610566600480360381019061056191906129ec565b6114cd565b60405161057391906126b9565b60405180910390f35b6105966004803603810190610591919061312a565b6114e5565b6040516105a39190612774565b60405180910390f35b6105c660048036038101906105c1919061316a565b611579565b005b6105e260048036038101906105dd91906129ec565b6115ee565b005b600080600083815260200190815260200160002060008473ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff16815260200190815260200160002054905092915050565b60007fd9b67a26000000000000000000000000000000000000000000000000000000007bffffffffffffffffffffffffffffffffffffffffffffffffffffffff1916827bffffffffffffffffffffffffffffffffffffffffffffffffffffffff1916148061070957507f0e89341c000000000000000000000000000000000000000000000000000000007bffffffffffffffffffffffffffffffffffffffffffffffffffffffff1916827bffffffffffffffffffffffffffffffffffffffffffffffffffffffff1916145b80610719575061071882611674565b5b9050919050565b6107286116de565b61073181611765565b50565b6103e881565b60606002805461074990613230565b80601f016020809104026020016040519081016040528092919081815260200182805461077590613230565b80156107c25780601f10610797576101008083540402835291602001916107c2565b820191906000526020600020905b8154815290600101906020018083116107a557829003601f168201915b50505050509050919050565b6000600760008373ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff16815260200190815260200160002060009054906101000a900460ff169050919050565b61082c6116de565b6001821015801561083e5750603c8211155b61087d576040517f08c379a0000000000000000000000000000000000000000000000000000000008152600401610874906132ad565b60405180910390fd5b60066000838152602001908152602001600020548110156108d3576040517f08c379a00000000000000000000000000000000000000000000000000000000081526004016108ca90613319565b60405180910390fd5b806005600084815260200190815260200160002081905550817f44ecfc706d63e347851cfd40acfa6cf2e3a41faa3e8b460210c03938e84a91ad8260405161091b91906126b9565b60405180910390a25050565b60005b83518110156109c1576004600085838151811061094a57610949613339565b5b6020026020010151815260200190815260200160002060009054906101000a900460ff16156109ae576040517f08c379a00000000000000000000000000000000000000000000000000000000081526004016109a5906133b4565b60405180910390fd5b80806109b990613403565b91505061092a565b506109cf8585858585611778565b5050505050565b60608151835114610a2257815183516040517f5b059991000000000000000000000000000000000000000000000000000000008152600401610a1992919061344b565b60405180910390fd5b6000835167ffffffffffffffff811115610a3f57610a3e6127aa565b5b604051908082528060200260200182016040528015610a6d5781602001602082028036833780820191505090505b50905060005b8451811015610ada57610aaa610a92828761182090919063ffffffff16565b610aa5838761183490919063ffffffff16565b6105e4565b828281518110610abd57610abc613339565b5b60200260200101818152505080610ad390613403565b9050610a73565b508091505092915050565b60096020528060005260406000206000915090508054610b0490613230565b80601f0160208091040260200160405190810160405280929190818152602001828054610b3090613230565b8015610b7d5780601f10610b5257610100808354040283529160200191610b7d565b820191906000526020600020905b815481529060010190602001808311610b6057829003601f168201915b505050505081565b60018110158015610b975750603c8111155b610bd6576040517f08c379a0000000000000000000000000000000000000000000000000000000008152600401610bcd906132ad565b60405180910390fd5b600760003373ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff16815260200190815260200160002060009054906101000a900460ff1615610c63576040517f08c379a0000000000000000000000000000000000000000000000000000000008152600401610c5a906134c0565b60405180910390fd5b6005600082815260200190815260200160002054600660008381526020019081526020016000205410610ccb576040517f08c379a0000000000000000000000000000000000000000000000000000000008152600401610cc29061352c565b60405180910390fd5b610ce73382600160405180602001604052806000815250611848565b6001600760003373ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff16815260200190815260200160002060006101000a81548160ff02191690831515021790555080600860003373ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff16815260200190815260200160002081905550600660008281526020019081526020016000206000815480929190610da790613403565b9190505550803373ffffffffffffffffffffffffffffffffffffffff167f4263ac2fd9d46a860a5f299a86b02a73ddd73b7b348ccd9fbba466e5d447e92360096000858152602001908152602001600020604051610e0591906135e5565b60405180910390a350565b600060018210158015610e245750603c8211155b610e63576040517f08c379a0000000000000000000000000000000000000000000000000000000008152600401610e5a906132ad565b60405180910390fd5b60066000838152602001908152602001600020546005600084815260200190815260200160002054610e959190613607565b9050919050565b610ea46116de565b610eae60006118e1565b565b60046020528060005260406000206000915054906101000a900460ff1681565b60056020528060005260406000206000915090505481565b603c81565b6000600360009054906101000a900473ffffffffffffffffffffffffffffffffffffffff16905090565b610f1f6116de565b60018110158015610f315750603c8111155b610f70576040517f08c379a0000000000000000000000000000000000000000000000000000000008152600401610f67906132ad565b60405180910390fd5b600760008373ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff16815260200190815260200160002060009054906101000a900460ff1615610ffd576040517f08c379a0000000000000000000000000000000000000000000000000000000008152600401610ff4906134c0565b60405180910390fd5b6005600082815260200190815260200160002054600660008381526020019081526020016000205410611065576040517f08c379a000000000000000000000000000000000000000000000000000000000815260040161105c9061352c565b60405180910390fd5b6110818282600160405180602001604052806000815250611848565b6001600760008473ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff16815260200190815260200160002060006101000a81548160ff02191690831515021790555080600860008473ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff1681526020019081526020016000208190555060066000828152602001908152602001600020600081548092919061114190613403565b9190505550808273ffffffffffffffffffffffffffffffffffffffff167f4263ac2fd9d46a860a5f299a86b02a73ddd73b7b348ccd9fbba466e5d447e9236009600085815260200190815260200160002060405161119f91906135e5565b60405180910390a35050565b60066020528060005260406000206000915090505481565b60076020528060005260406000206000915054906101000a900460ff1681565b6111f56111ee6119a7565b83836119af565b5050565b6112016116de565b600183101580156112135750603c8311155b611252576040517f08c379a0000000000000000000000000000000000000000000000000000000008152600401611249906132ad565b60405180910390fd5b81816009600086815260200190815260200160002091826112749291906137dd565b50827fb0f03813de6a98b9ce4e067f6cdc26d6954606a32c4f6d5b280fb2ffd23c314483836040516112a79291906138da565b60405180910390a2505050565b6000600860008373ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff168152602001908152602001600020549050919050565b6113056116de565b81819050848490501461134d576040517f08c379a00000000000000000000000000000000000000000000000000000000081526004016113449061394a565b60405180910390fd5b60005b848490508110156114c65760018585838181106113705761136f613339565b5b905060200201351015801561139f5750603c85858381811061139557611394613339565b5b9050602002013511155b6113de576040517f08c379a00000000000000000000000000000000000000000000000000000000081526004016113d5906132ad565b60405180910390fd5b8282828181106113f1576113f0613339565b5b90506020028101906114039190613979565b6009600088888681811061141a57611419613339565b5b905060200201358152602001908152602001600020918261143c9291906137dd565b508484828181106114505761144f613339565b5b905060200201357fb0f03813de6a98b9ce4e067f6cdc26d6954606a32c4f6d5b280fb2ffd23c314484848481811061148b5761148a613339565b5b905060200281019061149d9190613979565b6040516114ab9291906138da565b60405180910390a280806114be90613403565b915050611350565b5050505050565b60086020528060005260406000206000915090505481565b6000600160008473ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff16815260200190815260200160002060008373ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff16815260200190815260200160002060009054906101000a900460ff16905092915050565b6004600084815260200190815260200160002060009054906101000a900460ff16156115da576040517f08c379a00000000000000000000000000000000000000000000000000000000081526004016115d1906133b4565b60405180910390fd5b6115e78585858585611b1f565b5050505050565b6115f66116de565b600073ffffffffffffffffffffffffffffffffffffffff168173ffffffffffffffffffffffffffffffffffffffff16036116685760006040517f1e4fbdf700000000000000000000000000000000000000000000000000000000815260040161165f9190612ebb565b60405180910390fd5b611671816118e1565b50565b60007f01ffc9a7000000000000000000000000000000000000000000000000000000007bffffffffffffffffffffffffffffffffffffffffffffffffffffffff1916827bffffffffffffffffffffffffffffffffffffffffffffffffffffffff1916149050919050565b6116e66119a7565b73ffffffffffffffffffffffffffffffffffffffff16611704610eed565b73ffffffffffffffffffffffffffffffffffffffff1614611763576117276119a7565b6040517f118cdaa700000000000000000000000000000000000000000000000000000000815260040161175a9190612ebb565b60405180910390fd5b565b806002908161177491906139dc565b5050565b60006117826119a7565b90508073ffffffffffffffffffffffffffffffffffffffff168673ffffffffffffffffffffffffffffffffffffffff16141580156117c757506117c586826114e5565b155b1561180b5780866040517fe237d922000000000000000000000000000000000000000000000000000000008152600401611802929190613aae565b60405180910390fd5b6118188686868686611bc7565b505050505050565b600060208202602084010151905092915050565b600060208202602084010151905092915050565b600073ffffffffffffffffffffffffffffffffffffffff168473ffffffffffffffffffffffffffffffffffffffff16036118ba5760006040517f57f447ce0000000000000000000000000000000000000000000000000000000081526004016118b19190612ebb565b60405180910390fd5b6000806118c78585611cbf565b915091506118d9600087848487611cef565b505050505050565b6000600360009054906101000a900473ffffffffffffffffffffffffffffffffffffffff16905081600360006101000a81548173ffffffffffffffffffffffffffffffffffffffff021916908373ffffffffffffffffffffffffffffffffffffffff1602179055508173ffffffffffffffffffffffffffffffffffffffff168173ffffffffffffffffffffffffffffffffffffffff167f8be0079c531659141344cd1fd0a4f28419497f9722a3daafe3b4186f6b6457e060405160405180910390a35050565b600033905090565b600073ffffffffffffffffffffffffffffffffffffffff168273ffffffffffffffffffffffffffffffffffffffff1603611a215760006040517fced3e100000000000000000000000000000000000000000000000000000000008152600401611a189190612ebb565b60405180910390fd5b80600160008573ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff16815260200190815260200160002060008473ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff16815260200190815260200160002060006101000a81548160ff0219169083151502179055508173ffffffffffffffffffffffffffffffffffffffff168373ffffffffffffffffffffffffffffffffffffffff167f17307eab39ab6107e8899845ad3d59bd9653f200f220920489ca2b5937696c3183604051611b129190612774565b60405180910390a3505050565b6000611b296119a7565b90508073ffffffffffffffffffffffffffffffffffffffff168673ffffffffffffffffffffffffffffffffffffffff1614158015611b6e5750611b6c86826114e5565b155b15611bb25780866040517fe237d922000000000000000000000000000000000000000000000000000000008152600401611ba9929190613aae565b60405180910390fd5b611bbf8686868686611da1565b505050505050565b600073ffffffffffffffffffffffffffffffffffffffff168473ffffffffffffffffffffffffffffffffffffffff1603611c395760006040517f57f447ce000000000000000000000000000000000000000000000000000000008152600401611c309190612ebb565b60405180910390fd5b600073ffffffffffffffffffffffffffffffffffffffff168573ffffffffffffffffffffffffffffffffffffffff1603611cab5760006040517f01a83514000000000000000000000000000000000000000000000000000000008152600401611ca29190612ebb565b60405180910390fd5b611cb88585858585611cef565b5050505050565b60608060405191506001825283602083015260408201905060018152826020820152604081016040529250929050565b611cfb85858585611eac565b600073ffffffffffffffffffffffffffffffffffffffff168473ffffffffffffffffffffffffffffffffffffffff1614611d9a576000611d396119a7565b90506001845103611d89576000611d5a60008661183490919063ffffffff16565b90506000611d7260008661183490919063ffffffff16565b9050611d8283898985858961225a565b5050611d98565b611d9781878787878761240e565b5b505b5050505050565b600073ffffffffffffffffffffffffffffffffffffffff168473ffffffffffffffffffffffffffffffffffffffff1603611e135760006040517f57f447ce000000000000000000000000000000000000000000000000000000008152600401611e0a9190612ebb565b60405180910390fd5b600073ffffffffffffffffffffffffffffffffffffffff168573ffffffffffffffffffffffffffffffffffffffff1603611e855760006040517f01a83514000000000000000000000000000000000000000000000000000000008152600401611e7c9190612ebb565b60405180910390fd5b600080611e928585611cbf565b91509150611ea38787848487611cef565b50505050505050565b8051825114611ef657815181516040517f5b059991000000000000000000000000000000000000000000000000000000008152600401611eed92919061344b565b60405180910390fd5b6000611f006119a7565b905060005b8351811015612115576000611f23828661183490919063ffffffff16565b90506000611f3a838661183490919063ffffffff16565b9050600073ffffffffffffffffffffffffffffffffffffffff168873ffffffffffffffffffffffffffffffffffffffff161461206757600080600084815260200190815260200160002060008a73ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff1681526020019081526020016000205490508181101561200f57888183856040517f03dee4c50000000000000000000000000000000000000000000000000000000081526004016120069493929190613ad7565b60405180910390fd5b81810360008085815260200190815260200160002060008b73ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff16815260200190815260200160002081905550505b600073ffffffffffffffffffffffffffffffffffffffff168773ffffffffffffffffffffffffffffffffffffffff1614612102578060008084815260200190815260200160002060008973ffffffffffffffffffffffffffffffffffffffff1673ffffffffffffffffffffffffffffffffffffffff16815260200190815260200160002060008282546120fa9190613b1c565b925050819055505b50508061210e90613403565b9050611f05565b5060018351036121d457600061213560008561183490919063ffffffff16565b9050600061214d60008561183490919063ffffffff16565b90508573ffffffffffffffffffffffffffffffffffffffff168773ffffffffffffffffffffffffffffffffffffffff168473ffffffffffffffffffffffffffffffffffffffff167fc3d58168c5ae7397731d063d5bbf3d657854427343f4c083240f7aacaa2d0f6285856040516121c592919061344b565b60405180910390a45050612253565b8373ffffffffffffffffffffffffffffffffffffffff168573ffffffffffffffffffffffffffffffffffffffff168273ffffffffffffffffffffffffffffffffffffffff167f4a39dc06d4c0dbc64b70af90fd698a233a518aa5d07e595d983b8c0526c8f7fb868660405161224a929190613b50565b60405180910390a45b5050505050565b60008473ffffffffffffffffffffffffffffffffffffffff163b1115612406578373ffffffffffffffffffffffffffffffffffffffff1663f23a6e6187878686866040518663ffffffff1660e01b81526004016122bb959493929190613bdc565b6020604051808303816000875af19250505080156122f757506040513d601f19601f820116820180604052508101906122f49190613c4b565b60015b61237b573d8060008114612327576040519150601f19603f3d011682016040523d82523d6000602084013e61232c565b606091505b50600081510361237357846040517f57f447ce00000000000000000000000000000000000000000000000000000000815260040161236a9190612ebb565b60405180910390fd5b805160208201fd5b63f23a6e6160e01b7bffffffffffffffffffffffffffffffffffffffffffffffffffffffff1916817bffffffffffffffffffffffffffffffffffffffffffffffffffffffff19161461240457846040517f57f447ce0000000000000000000000000000000000000000000000000000000081526004016123fb9190612ebb565b60405180910390fd5b505b505050505050565b60008473ffffffffffffffffffffffffffffffffffffffff163b11156125ba578373ffffffffffffffffffffffffffffffffffffffff1663bc197c8187878686866040518663ffffffff1660e01b815260040161246f959493929190613c78565b6020604051808303816000875af19250505080156124ab57506040513d601f19601f820116820180604052508101906124a89190613c4b565b60015b61252f573d80600081146124db576040519150601f19603f3d011682016040523d82523d6000602084013e6124e0565b606091505b50600081510361252757846040517f57f447ce00000000000000000000000000000000000000000000000000000000815260040161251e9190612ebb565b60405180910390fd5b805160208201fd5b63bc197c8160e01b7bffffffffffffffffffffffffffffffffffffffffffffffffffffffff1916817bffffffffffffffffffffffffffffffffffffffffffffffffffffffff1916146125b857846040517f57f447ce0000000000000000000000000000000000000000000000000000000081526004016125af9190612ebb565b60405180910390fd5b505b505050505050565b6000604051905090565b600080fd5b600080fd5b600073ffffffffffffffffffffffffffffffffffffffff82169050919050565b6000612601826125d6565b9050919050565b612611816125f6565b811461261c57600080fd5b50565b60008135905061262e81612608565b92915050565b6000819050919050565b61264781612634565b811461265257600080fd5b50565b6000813590506126648161263e565b92915050565b60008060408385031215612681576126806125cc565b5b600061268f8582860161261f565b92505060206126a085828601612655565b9150509250929050565b6126b381612634565b82525050565b60006020820190506126ce60008301846126aa565b92915050565b60007fffffffff0000000000000000000000000000000000000000000000000000000082169050919050565b612709816126d4565b811461271457600080fd5b50565b60008135905061272681612700565b92915050565b600060208284031215612742576127416125cc565b5b600061275084828501612717565b91505092915050565b60008115159050919050565b61276e81612759565b82525050565b60006020820190506127896000830184612765565b92915050565b600080fd5b600080fd5b6000601f19601f8301169050919050565b7f4e487b7100000000000000000000000000000000000000000000000000000000600052604160045260246000fd5b6127e282612799565b810181811067ffffffffffffffff82111715612801576128006127aa565b5b80604052505050565b60006128146125c2565b905061282082826127d9565b919050565b600067ffffffffffffffff8211156128405761283f6127aa565b5b61284982612799565b9050602081019050919050565b82818337600083830152505050565b600061287861287384612825565b61280a565b90508281526020810184848401111561289457612893612794565b5b61289f848285612856565b509392505050565b600082601f8301126128bc576128bb61278f565b5b81356128cc848260208601612865565b91505092915050565b6000602082840312156128eb576128ea6125cc565b5b600082013567ffffffffffffffff811115612909576129086125d1565b5b612915848285016128a7565b91505092915050565b600060208284031215612934576129336125cc565b5b600061294284828501612655565b91505092915050565b600081519050919050565b600082825260208201905092915050565b60005b8381101561298557808201518184015260208101905061296a565b60008484015250505050565b600061299c8261294b565b6129a68185612956565b93506129b6818560208601612967565b6129bf81612799565b840191505092915050565b600060208201905081810360008301526129e48184612991565b905092915050565b600060208284031215612a0257612a016125cc565b5b6000612a108482850161261f565b91505092915050565b60008060408385031215612a3057612a2f6125cc565b5b6000612a3e85828601612655565b9250506020612a4f85828601612655565b9150509250929050565b600067ffffffffffffffff821115612a7457612a736127aa565b5b602082029050602081019050919050565b600080fd5b6000612a9d612a9884612a59565b61280a565b90508083825260208201905060208402830185811115612ac057612abf612a85565b5b835b81811015612ae95780612ad58882612655565b845260208401935050602081019050612ac2565b5050509392505050565b600082601f830112612b0857612b0761278f565b5b8135612b18848260208601612a8a565b91505092915050565b600067ffffffffffffffff821115612b3c57612b3b6127aa565b5b612b4582612799565b9050602081019050919050565b6000612b65612b6084612b21565b61280a565b905082815260208101848484011115612b8157612b80612794565b5b612b8c848285612856565b509392505050565b600082601f830112612ba957612ba861278f565b5b8135612bb9848260208601612b52565b91505092915050565b600080600080600060a08688031215612bde57612bdd6125cc565b5b6000612bec8882890161261f565b9550506020612bfd8882890161261f565b945050604086013567ffffffffffffffff811115612c1e57612c1d6125d1565b5b612c2a88828901612af3565b935050606086013567ffffffffffffffff811115612c4b57612c4a6125d1565b5b612c5788828901612af3565b925050608086013567ffffffffffffffff811115612c7857612c776125d1565b5b612c8488828901612b94565b9150509295509295909350565b600067ffffffffffffffff821115612cac57612cab6127aa565b5b602082029050602081019050919050565b6000612cd0612ccb84612c91565b61280a565b90508083825260208201905060208402830185811115612cf357612cf2612a85565b5b835b81811015612d1c5780612d08888261261f565b845260208401935050602081019050612cf5565b5050509392505050565b600082601f830112612d3b57612d3a61278f565b5b8135612d4b848260208601612cbd565b91505092915050565b60008060408385031215612d6b57612d6a6125cc565b5b600083013567ffffffffffffffff811115612d8957612d886125d1565b5b612d9585828601612d26565b925050602083013567ffffffffffffffff811115612db657612db56125d1565b5b612dc285828601612af3565b9150509250929050565b600081519050919050565b600082825260208201905092915050565b6000819050602082019050919050565b612e0181612634565b82525050565b6000612e138383612df8565b60208301905092915050565b6000602082019050919050565b6000612e3782612dcc565b612e418185612dd7565b9350612e4c83612de8565b8060005b83811015612e7d578151612e648882612e07565b9750612e6f83612e1f565b925050600181019050612e50565b5085935050505092915050565b60006020820190508181036000830152612ea48184612e2c565b905092915050565b612eb5816125f6565b82525050565b6000602082019050612ed06000830184612eac565b92915050565b612edf81612759565b8114612eea57600080fd5b50565b600081359050612efc81612ed6565b92915050565b60008060408385031215612f1957612f186125cc565b5b6000612f278582860161261f565b9250506020612f3885828601612eed565b9150509250929050565b600080fd5b60008083601f840112612f5d57612f5c61278f565b5b8235905067ffffffffffffffff811115612f7a57612f79612f42565b5b602083019150836001820283011115612f9657612f95612a85565b5b9250929050565b600080600060408486031215612fb657612fb56125cc565b5b6000612fc486828701612655565b935050602084013567ffffffffffffffff811115612fe557612fe46125d1565b5b612ff186828701612f47565b92509250509250925092565b60008083601f8401126130135761301261278f565b5b8235905067ffffffffffffffff8111156130305761302f612f42565b5b60208301915083602082028301111561304c5761304b612a85565b5b9250929050565b60008083601f8401126130695761306861278f565b5b8235905067ffffffffffffffff81111561308657613085612f42565b5b6020830191508360208202830111156130a2576130a1612a85565b5b9250929050565b600080600080604085870312156130c3576130c26125cc565b5b600085013567ffffffffffffffff8111156130e1576130e06125d1565b5b6130ed87828801612ffd565b9450945050602085013567ffffffffffffffff8111156131105761310f6125d1565b5b61311c87828801613053565b925092505092959194509250565b60008060408385031215613141576131406125cc565b5b600061314f8582860161261f565b92505060206131608582860161261f565b9150509250929050565b600080600080600060a08688031215613186576131856125cc565b5b60006131948882890161261f565b95505060206131a58882890161261f565b94505060406131b688828901612655565b93505060606131c788828901612655565b925050608086013567ffffffffffffffff8111156131e8576131e76125d1565b5b6131f488828901612b94565b9150509295509295909350565b7f4e487b7100000000000000000000000000000000000000000000000000000000600052602260045260246000fd5b6000600282049050600182168061324857607f821691505b60208210810361325b5761325a613201565b5b50919050565b7f496e76616c6964206d696e657220747970650000000000000000000000000000600082015250565b6000613297601283612956565b91506132a282613261565b602082019050919050565b600060208201905081810360008301526132c68161328a565b9050919050565b7f43616e6e6f74207365742062656c6f772063757272656e74206d696e74656400600082015250565b6000613303601f83612956565b915061330e826132cd565b602082019050919050565b60006020820190508181036000830152613332816132f6565b9050919050565b7f4e487b7100000000000000000000000000000000000000000000000000000000600052603260045260246000fd5b7f536f756c626f756e643a2063616e6e6f74207472616e73666572000000000000600082015250565b600061339e601a83612956565b91506133a982613368565b602082019050919050565b600060208201905081810360008301526133cd81613391565b9050919050565b7f4e487b7100000000000000000000000000000000000000000000000000000000600052601160045260246000fd5b600061340e82612634565b91507fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff82036134405761343f6133d4565b5b600182019050919050565b600060408201905061346060008301856126aa565b61346d60208301846126aa565b9392505050565b7f57616c6c657420616c7265616479207265676973746572656400000000000000600082015250565b60006134aa601983612956565b91506134b582613474565b602082019050919050565b600060208201905081810360008301526134d98161349d565b9050919050565b7f4d696e65722074797065206174206d6178206361706163697479000000000000600082015250565b6000613516601a83612956565b9150613521826134e0565b602082019050919050565b6000602082019050818103600083015261354581613509565b9050919050565b60008190508160005260206000209050919050565b6000815461356e81613230565b6135788186612956565b9450600182166000811461359357600181146135a9576135dc565b60ff1983168652811515602002860193506135dc565b6135b28561354c565b60005b838110156135d4578154818901526001820191506020810190506135b5565b808801955050505b50505092915050565b600060208201905081810360008301526135ff8184613561565b905092915050565b600061361282612634565b915061361d83612634565b9250828203905081811115613635576136346133d4565b5b92915050565b600082905092915050565b60006020601f8301049050919050565b600082821b905092915050565b6000600883026136937fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff82613656565b61369d8683613656565b95508019841693508086168417925050509392505050565b6000819050919050565b60006136da6136d56136d084612634565b6136b5565b612634565b9050919050565b6000819050919050565b6136f4836136bf565b613708613700826136e1565b848454613663565b825550505050565b600090565b61371d613710565b6137288184846136eb565b505050565b5b8181101561374c57613741600082613715565b60018101905061372e565b5050565b601f821115613791576137628161354c565b61376b84613646565b8101602085101561377a578190505b61378e61378685613646565b83018261372d565b50505b505050565b600082821c905092915050565b60006137b460001984600802613796565b1980831691505092915050565b60006137cd83836137a3565b9150826002028217905092915050565b6137e7838361363b565b67ffffffffffffffff811115613800576137ff6127aa565b5b61380a8254613230565b613815828285613750565b6000601f8311600181146138445760008415613832578287013590505b61383c85826137c1565b8655506138a4565b601f1984166138528661354c565b60005b8281101561387a57848901358255600182019150602085019450602081019050613855565b868310156138975784890135613893601f8916826137a3565b8355505b6001600288020188555050505b50505050505050565b60006138b98385612956565b93506138c6838584612856565b6138cf83612799565b840190509392505050565b600060208201905081810360008301526138f58184866138ad565b90509392505050565b7f4172726179206c656e677468206d69736d617463680000000000000000000000600082015250565b6000613934601583612956565b915061393f826138fe565b602082019050919050565b6000602082019050818103600083015261396381613927565b9050919050565b600080fd5b600080fd5b600080fd5b600080833560016020038436030381126139965761399561396a565b5b80840192508235915067ffffffffffffffff8211156139b8576139b761396f565b5b6020830192506001820236038313156139d4576139d3613974565b5b509250929050565b6139e58261294b565b67ffffffffffffffff8111156139fe576139fd6127aa565b5b613a088254613230565b613a13828285613750565b600060209050601f831160018114613a465760008415613a34578287015190505b613a3e85826137c1565b865550613aa6565b601f198416613a548661354c565b60005b82811015613a7c57848901518255600182019150602085019450602081019050613a57565b86831015613a995784890151613a95601f8916826137a3565b8355505b6001600288020188555050505b505050505050565b6000604082019050613ac36000830185612eac565b613ad06020830184612eac565b9392505050565b6000608082019050613aec6000830187612eac565b613af960208301866126aa565b613b0660408301856126aa565b613b1360608301846126aa565b95945050505050565b6000613b2782612634565b9150613b3283612634565b9250828201905080821115613b4a57613b496133d4565b5b92915050565b60006040820190508181036000830152613b6a8185612e2c565b90508181036020830152613b7e8184612e2c565b90509392505050565b600081519050919050565b600082825260208201905092915050565b6000613bae82613b87565b613bb88185613b92565b9350613bc8818560208601612967565b613bd181612799565b840191505092915050565b600060a082019050613bf16000830188612eac565b613bfe6020830187612eac565b613c0b60408301866126aa565b613c1860608301856126aa565b8181036080830152613c2a8184613ba3565b90509695505050505050565b600081519050613c4581612700565b92915050565b600060208284031215613c6157613c606125cc565b5b6000613c6f84828501613c36565b91505092915050565b600060a082019050613c8d6000830188612eac565b613c9a6020830187612eac565b8181036040830152613cac8186612e2c565b90508181036060830152613cc08185612e2c565b90508181036080830152613cd48184613ba3565b9050969550505050505056fea2646970667358221220fed09898fed48351d02d02501c1271a56d2717c95eaf890254053fa14dfb3dc464736f6c63430008140033",
+  "linkReferences": {},
+  "deployedLinkReferences": {}
+}
