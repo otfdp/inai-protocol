@@ -23,18 +23,16 @@ Complete guide for interacting with INAI smart contracts on Base mainnet.
 
 **Base Mainnet (Chain ID: 8453)**
 
-```json
-{
-  "INAIToken": "0x8Bc5B809Ed6AafA051da1bE5d1390DC27faa37Ca",
-  "MinerRegistry": "0xDbC6FEDf997440741DE2ddabBc69e2310e070757",
-  "ProofLedger": "0xC3E28F1A61D4f9AEA3e9796cAc7039c2f2be7f78",
-  "CouncilRewards": "0xFAAb41FF7cD96e30CcAeAfAeCEe8b129b2f48ECB",
-  "MarketplaceRegistry": "0x71C07847E87ACce29ca00baCf830dB7b018f41d2",
-  "CouncilAccess": "0x641703f807e89373d7EdeD2bBf245D1b2F9AF153"
-}
-```
+| Contract | Address |
+|----------|---------|
+| INAIToken | `0x8Bc5B809Ed6AafA051da1bE5d1390DC27faa37Ca` |
+| MinerRegistry | `0xDbC6FEDf997440741DE2ddabBc69e2310e070757` |
+| ProofLedger | `0xC3E28F1A61D4f9AEA3e9796cAc7039c2f2be7f78` |
+| CouncilRewards | `0xFAAb41FF7cD96e30CcAeAfAeCEe8b129b2f48ECB` |
+| MarketplaceRegistry | `0x71C07847E87ACce29ca00baCf830dB7b018f41d2` |
+| CouncilAccess | `0x641703f807e89373d7EdeD2bBf245D1b2F9AF153` |
 
-**RPC Endpoint:**
+**RPC Endpoints:**
 - Public: `https://mainnet.base.org`
 - Alchemy: `https://base-mainnet.g.alchemy.com/v2/YOUR_KEY`
 
@@ -222,7 +220,7 @@ const tx = await proofLedger.submitProof(
   frameId,              // bytes32: Frame being solved
   operatorWallet,       // address: Where to send rewards
   deltaE,               // int256: Entropy reduction (scaled by 1e18)
-  trajectoryCID         // string: IPFS CID
+  trajectoryCID         // string: IPFS CID of trajectory
 );
 
 await tx.wait();
@@ -231,10 +229,10 @@ console.log('Proof submitted! TX:', tx.hash);
 
 **Example with real values:**
 ```typescript
-const frameId = '0xabcd1234...'; // From marketplace
-const operatorWallet = '0x1234...'; // Your reward wallet
-const deltaE = ethers.parseUnits('0.523', 18); // ΔE = 0.523
-const trajectoryCID = 'QmXyz...'; // IPFS CID
+const frameId = '0xabcd1234...';                    // From marketplace
+const operatorWallet = '0x1234...';                 // Your reward wallet
+const deltaE = ethers.parseUnits('0.523', 18);      // ΔE = 0.523
+const trajectoryCID = 'QmXyz...';                   // IPFS CID
 
 await proofLedger.submitProof(
   frameId,
@@ -293,8 +291,8 @@ const rewards = new ethers.Contract(
 );
 
 // Calculate reward for given ΔE and frame size
-const deltaE = ethers.parseUnits('0.5', 18); // ΔE = 0.5
-const numConstraints = 50; // Frame has 50 gates
+const deltaE = ethers.parseUnits('0.5', 18);  // ΔE = 0.5
+const numConstraints = 50;                     // Frame has 50 constraints
 
 const expectedReward = await rewards.calculateReward(deltaE, numConstraints);
 console.log('Expected reward:', ethers.formatEther(expectedReward), 'INAI');
@@ -408,17 +406,16 @@ for (const event of events) {
 
 ```typescript
 async function mineFrame() {
-  // 1. Get current frame
+  // 1. Get current frame ID from on-chain registry
   const frameId = await marketplace.getCurrentFrame();
-  const frame = await marketplace.getFrame(frameId);
+  const frameInfo = await marketplace.getFrame(frameId);
   
   console.log('Mining frame:', frameId);
-  console.log('Reward pool:', ethers.formatEther(frame.rewardPool));
+  console.log('Reward pool:', ethers.formatEther(frameInfo.rewardPool));
   
-  // 2. Fetch frame data from off-chain API
-  const frameData = await fetch(
-    `https://api.councilofinai.com/frames/${frameId}`
-  ).then(r => r.json());
+  // 2. Fetch frame data from your marketplace implementation
+  // Frame storage is off-chain; structure defined in PROTOCOL_SPEC.md
+  const frameData = await yourMarketplace.getFrame(frameId);
   
   // 3. Solve frame (your miner logic here)
   const solution = await solveFrame(frameData);
@@ -442,15 +439,34 @@ async function mineFrame() {
   const receipt = await tx.wait();
   console.log('Proof submitted! TX:', receipt.hash);
   
-  // 6. Wait for reward
-  console.log('Waiting for reward...');
-  // Reward is automatically sent by CouncilRewards contract
+  // 6. Reward is automatically distributed by CouncilRewards contract
   
   // 7. Check new balance
   const newBalance = await token.balanceOf(myOperatorWallet);
   console.log('New balance:', ethers.formatEther(newBalance), 'INAI');
 }
 ```
+
+---
+
+## Off-Chain Components
+
+The INAI protocol defines on-chain contracts and data formats. Marketplace implementations handle off-chain components:
+
+**Frame Storage:**
+- Store frames in any database (Supabase, PostgreSQL, IPFS, etc.)
+- Must conform to frame structure in [PROTOCOL_SPEC.md](PROTOCOL_SPEC.md)
+- Recommended: Include frame CID for verification
+
+**Trajectory Storage:**
+- IPFS recommended (content-addressable, verifiable)
+- Any storage works if CID is verifiable
+- Trajectory format defined in [PROTOCOL_SPEC.md](PROTOCOL_SPEC.md)
+
+**API Design:**
+- REST, GraphQL, or direct database access
+- Implementation-specific
+- Reference: Council of INAI marketplace
 
 ---
 
@@ -500,33 +516,32 @@ const tx = await proofLedger.submitProof(..., { gasLimit });
 
 ## Gas Optimization
 
-### Batch Proof Submission (Future)
+### Estimate Before Submit
 
 ```typescript
-// Submit multiple proofs at once
+// Always estimate to avoid failed transactions
+const gasEstimate = await proofLedger.estimateGas.submitProof(
+  frameId,
+  operatorWallet,
+  deltaE,
+  trajectoryCID
+);
+
+console.log('Estimated gas:', gasEstimate.toString());
+```
+
+### Batch Submissions
+
+For high-volume operations, consider batching proofs:
+
+```typescript
+// Submit multiple proofs in single transaction (if supported)
 const proofs = [
   { frameId: '0xabc...', deltaE: 0.5, cid: 'Qm...' },
   { frameId: '0xdef...', deltaE: 0.3, cid: 'Qm...' },
 ];
 
-// Single transaction, lower gas per proof
 await proofLedger.submitProofBatch(proofs);
-```
-
-### Use Multicall
-
-```typescript
-import { Contract } from 'ethers';
-
-// Read multiple values in one call
-const multicall = new Contract(MULTICALL_ADDRESS, MULTICALL_ABI, provider);
-
-const calls = [
-  { target: ADDRESSES.INAIToken, callData: token.interface.encodeFunctionData('balanceOf', [wallet]) },
-  { target: ADDRESSES.MinerRegistry, callData: registry.interface.encodeFunctionData('hasMinerNFT', [wallet]) },
-];
-
-const results = await multicall.aggregate(calls);
 ```
 
 ---
@@ -565,21 +580,19 @@ describe('INAI Mining', () => {
 
 ## Resources
 
-- **ABIs:** See `artifacts/` directory
-- **Contract Explorer:** https://basescan.org
-- **Base Docs:** https://docs.base.org
-- **Ethers.js Docs:** https://docs.ethers.org
-- **Web3.py Docs:** https://web3py.readthedocs.io
+- **Contract Source:** [GitHub](https://github.com/muvsatl/inai-protocol)
+- **Block Explorer:** [BaseScan](https://basescan.org)
+- **Base Docs:** [docs.base.org](https://docs.base.org)
+- **Ethers.js:** [docs.ethers.org](https://docs.ethers.org)
+- **Web3.py:** [web3py.readthedocs.io](https://web3py.readthedocs.io)
 
 ---
 
 ## Support
 
-If you encounter issues:
-- Check BaseScan for transaction details
-- Verify gas prices aren't too low
-- Ensure wallet has sufficient ETH
-- Join Discord for help: [link]
+- **Discord:** [discord.gg/uc8Z9B7Xzj](https://discord.gg/uc8Z9B7Xzj)
+- **GitHub Issues:** For bugs and feature requests
+- **BaseScan:** Check transaction details
 
 ---
 

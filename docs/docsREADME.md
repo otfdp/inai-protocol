@@ -70,11 +70,11 @@ This documentation package provides everything needed to understand, interact wi
 
 **Contents:**
 - CoherenceMeasure base class
-- Three example miners (Greedy, Annealing, Propagation)
+- Example miners (Greedy, Annealing, WalkSAT)
 - Advanced strategies (Hybrid, Population-based)
 - Philosophical approaches
+- Trajectory tracking
 - Testing and benchmarking
-- Performance optimization
 - Deployment guide
 
 **Who should read:** Developers creating miners
@@ -88,11 +88,9 @@ This documentation package provides everything needed to understand, interact wi
 - Batch verification scripts
 - Fraud detection
 - Command-line tools
-- Monitoring dashboard
-- Formal verification proof
 - Research applications
 
-**Who should read:** Researchers, auditors, suspicious users
+**Who should read:** Researchers, auditors, validators
 
 ### PROTOCOL_SPEC.md (30 min read)
 **Purpose:** Definitive technical reference
@@ -100,7 +98,7 @@ This documentation package provides everything needed to understand, interact wi
 **Contents:**
 - Frame specification (structure, generation, validity)
 - State specification
-- Gate evaluation truth tables
+- Constraint evaluation truth tables
 - Entropy mathematical definition
 - Proof structure and validity
 - Reward formula and distribution
@@ -111,7 +109,7 @@ This documentation package provides everything needed to understand, interact wi
 
 **Who should read:** Protocol implementers, researchers
 
-### WHITEPAPER.md (To be cleaned up)
+### WHITEPAPER.md
 **Purpose:** Core concepts and philosophy
 
 **Contents:**
@@ -134,11 +132,12 @@ inai-protocol/
 ├── .gitignore                   # Exclusions
 │
 ├── docs/
-│   ├── ARCHITECTURE.md          # System design ⭐
-│   ├── CONTRACT_INTERACTION.md  # Using contracts ⭐
-│   ├── CREATING_MINERS.md       # Building miners ⭐
-│   ├── VERIFICATION.md          # Verifying proofs ⭐
-│   ├── PROTOCOL_SPEC.md         # Technical reference ⭐
+│   ├── README.md                # This file
+│   ├── ARCHITECTURE.md          # System design
+│   ├── CONTRACT_INTERACTION.md  # Using contracts
+│   ├── CREATING_MINERS.md       # Building miners
+│   ├── VERIFICATION.md          # Verifying proofs
+│   ├── PROTOCOL_SPEC.md         # Technical reference
 │   └── WHITEPAPER.md            # Core theory
 │
 ├── core/
@@ -212,7 +211,7 @@ You'll be able to:
 ### Path 5: Deep Dive (Full day)
 
 ```
-All docs → Code → Research papers → Contribute!
+All docs → Code → Research → Contribute!
 ```
 
 You'll become:
@@ -236,8 +235,8 @@ const balance = await token.balanceOf(wallet);
 **CREATING_MINERS.md:**
 ```python
 class MyMiner(CoherenceMeasure):
-    def evaluate(self, state): ...
-    def step(self, state): ...
+    def measure_coherence(self, state, frame): ...
+    def solve(self, frame): ...
 ```
 
 **VERIFICATION.md:**
@@ -253,73 +252,43 @@ All examples are:
 
 ---
 
-## 🧪 Interactive Learning
-
-### Try It Yourself
-
-**1. Verify a proof:**
-```bash
-python examples/verify_proof.py \
-  --frame 0xabc123... \
-  --proof 0
-```
-
-**2. Fetch contract data:**
-```bash
-node examples/interact_contracts.js \
-  --balance 0x1234...
-```
-
-**3. Test a miner:**
-```bash
-python examples/simple_miner.py \
-  --frame test_data/frame_10v_3c.json
-```
-
----
-
 ## 📊 Document Statistics
 
-| Document | Words | Read Time | Audience | Difficulty |
-|----------|-------|-----------|----------|------------|
-| ARCHITECTURE | ~8,000 | 15 min | General | Beginner |
-| CONTRACT_INTERACTION | ~10,000 | 20 min | Developers | Intermediate |
-| CREATING_MINERS | ~12,000 | 30 min | Developers | Advanced |
-| VERIFICATION | ~11,000 | 25 min | Technical | Intermediate |
-| PROTOCOL_SPEC | ~13,000 | 30 min | Technical | Advanced |
-
-**Total:** ~54,000 words, ~2 hours reading time
+| Document | Read Time | Audience | Difficulty |
+|----------|-----------|----------|------------|
+| ARCHITECTURE | 15 min | General | Beginner |
+| CONTRACT_INTERACTION | 20 min | Developers | Intermediate |
+| CREATING_MINERS | 30 min | Developers | Advanced |
+| VERIFICATION | 25 min | Technical | Intermediate |
+| PROTOCOL_SPEC | 30 min | Technical | Advanced |
+| WHITEPAPER | 20 min | General | Beginner |
 
 ---
 
 ## 🆘 Getting Help
 
-### By Document
+### By Topic
 
-**ARCHITECTURE questions:**
-- Discord: #architecture
-- Forum: Architecture category
+**Architecture & Design:**
+- Discord: #general
+- Email: dev@councilofinai.com
 
-**CONTRACT_INTERACTION questions:**
+**Smart Contracts & Integration:**
 - Discord: #development
-- Stack Overflow: `[inai]` tag
+- GitHub Issues
 
-**CREATING_MINERS questions:**
+**Building Miners:**
 - Discord: #miner-dev
-- GitHub Discussions: Miners category
+- GitHub Discussions
 
-**VERIFICATION questions:**
-- Discord: #verification
-- Forum: Research category
-
-**PROTOCOL_SPEC questions:**
-- Discord: #protocol
-- Email: tech@inai.network
+**Verification & Research:**
+- Discord: #research
+- Email: dev@councilofinai.com
 
 ### General Support
 
-- 💬 Discord: https://discord.gg/uc8Z9B7Xzj
-- 📧 Email: support@inai.network
+- 💬 Discord: [discord.gg/uc8Z9B7Xzj](https://discord.gg/uc8Z9B7Xzj)
+- 📧 Email: support@councilofinai.com
 - 🐛 Bugs: GitHub Issues
 - 💡 Ideas: GitHub Discussions
 
@@ -327,13 +296,7 @@ python examples/simple_miner.py \
 
 ## 🔄 Updates
 
-**Last updated:** November 2025
-
-**Update frequency:**
-- Protocol changes: Immediate
-- Contract updates: Within 24 hours
-- Minor improvements: Weekly
-- Typo fixes: As needed
+**Last updated:** December 2025
 
 **Stay informed:**
 - Watch GitHub repo for notifications
@@ -358,110 +321,17 @@ Found a typo? Concept unclear? Example broken?
 2. Discuss with maintainers
 3. Submit pull request
 
-### Adding Examples
-
-Have a great example? Share it!
-
-```
-examples/
-├── your_use_case/
-│   ├── README.md
-│   ├── code.py
-│   └── explanation.md
-```
-
----
-
-## 📝 Documentation Standards
-
-All docs follow:
-- **Markdown:** Standard GitHub-flavored
-- **Code blocks:** Language-tagged
-- **Links:** Relative paths
-- **Tone:** Professional but accessible
-- **Examples:** Tested and working
-
----
-
-## 🎯 Documentation Goals
-
-These docs aim to:
-
-1. ✅ Explain complex concepts simply
-2. ✅ Provide working code examples
-3. ✅ Support multiple skill levels
-4. ✅ Be comprehensive yet scannable
-5. ✅ Stay up-to-date with protocol
-6. ✅ Build community knowledge
-
----
-
-## 📚 External Resources
-
-**Related Reading:**
-- Constraint Satisfaction Problems (CSP)
-- Boolean Algebra & Logic Gates
-- Entropy in Information Theory
-- Blockchain Consensus Mechanisms
-- ERC-20 & ERC-721 Standards
-
-**Similar Projects:**
-- Bitcoin (Proof-of-Work)
-- Ethereum (Proof-of-Stake)
-- Filecoin (Proof-of-Storage)
-- Golem (Proof-of-Computation)
-
----
-
-## 📅 Roadmap
-
-**Documentation Roadmap:**
-
-**Q1 2026:**
-- Video tutorials
-- Interactive playground
-- More code examples
-- Translations (ES, CN, JP)
-
-**Q2 2026:**
-- Academic papers
-- Case studies
-- Integration guides
-- API reference
-
-**Q3 2026:**
-- Advanced topics
-- Performance optimization guide
-- Security best practices
-- Governance documentation
-
----
-
-## 🏆 Credits
-
-**Documentation Team:**
-- Mike Fritz (Protocol Design)
-- Claude (Technical Writing)
-- Community (Feedback & Examples)
-
-**Special Thanks:**
-- Early testers who found bugs
-- Researchers who verified claims
-- Developers who built miners
-- Community for feedback
-
 ---
 
 ## 📌 Quick Links
 
 | Resource | Link |
 |----------|------|
-| Main Site | https://www.councilofinai.com |
-| GitHub | https://github.com/inai-protocol |
-| Discord | https://discord.gg/uc8Z9B7Xzj |
-| Twitter | https://twitter.com/CouncilOfInai |
-| BaseScan | https://basescan.org/address/0x8Bc... |
-| Documentation | You're here! |
+| Main Site | [councilofinai.com](https://www.councilofinai.com) |
+| GitHub | [github.com/otfdp/inai-protocol](https://github.com/otfdp/inai-protocol) |
+| Discord | [discord.gg/uc8Z9B7Xzj](https://discord.gg/uc8Z9B7Xzj) |
+| Twitter | [@CouncilOfINAI](https://twitter.com/CouncilOfINAI) |
+| BaseScan | [INAI Token](https://basescan.org/address/0x8Bc5B809Ed6AafA051da1bE5d1390DC27faa37Ca) |
 
 ---
 

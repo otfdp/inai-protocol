@@ -24,11 +24,6 @@ import requests
 from pathlib import Path
 from web3 import Web3
 
-# Add core to path
-sys.path.insert(0, str(Path(__file__).parent.parent))
-
-from core.logic import Frame, Gate, entropy
-
 # Contract addresses
 PROOF_LEDGER_ADDRESS = '0xC3E28F1A61D4f9AEA3e9796cAc7039c2f2be7f78'
 BASE_RPC = 'https://mainnet.base.org'
@@ -45,6 +40,38 @@ def load_proof_ledger_abi():
     
     with open(artifact_path) as f:
         return json.load(f)['abi']
+
+
+def evaluate_constraint(constraint, state):
+    """Evaluate if a constraint is satisfied."""
+    ctype = constraint['type']
+    inputs = constraint['inputs']
+    expected = constraint.get('expected', True)
+    
+    vals = [state.get(v, 0) for v in inputs]
+    a = vals[0]
+    b = vals[1] if len(vals) > 1 else None
+    
+    if ctype == 'must_true': result = a == 1
+    elif ctype == 'must_false': result = a == 0
+    elif ctype == 'and': result = a == 1 and b == 1
+    elif ctype == 'or': result = a == 1 or b == 1
+    elif ctype == 'xor': result = a != b
+    elif ctype == 'nand': result = not (a == 1 and b == 1)
+    elif ctype == 'nor': result = a == 0 and b == 0
+    elif ctype == 'implies': result = a == 0 or b == 1
+    elif ctype == 'equivalence': result = a == b
+    else: result = True
+    
+    return result == expected
+
+
+def calculate_entropy(frame, state):
+    """Calculate entropy for a state."""
+    if not frame['constraints']:
+        return 0
+    violations = sum(1 for c in frame['constraints'] if not evaluate_constraint(c, state))
+    return violations / len(frame['constraints'])
 
 
 def fetch_proof_from_chain(w3, frame_id, proof_index):
@@ -103,10 +130,10 @@ def fetch_frame_data(frame_id):
     print("   ⚠️  Using example frame (replace with actual API call)")
     return {
         'id': frame_id,
-        'vars': ['v0', 'v1', 'v2'],
-        'gates': [
-            {'type': 'AND', 'inA': 'v0', 'inB': 'v1', 'out': 'v2'},
-            {'type': 'OR', 'inA': 'v0', 'inB': 'v1', 'out': 'v2'}
+        'variables': ['v0', 'v1', 'v2'],
+        'constraints': [
+            {'id': 'c0', 'type': 'and', 'inputs': ['v0', 'v1'], 'expected': True},
+            {'id': 'c1', 'type': 'or', 'inputs': ['v1', 'v2'], 'expected': True}
         ]
     }
 
@@ -117,24 +144,34 @@ def verify_trajectory_structure(trajectory):
     print("STEP 1: Verify Trajectory Structure")
     print(f"{'='*60}")
     
-    required_fields = ['state0', 'state1', 'deltaE', 'steps', 'history']
+    # Check for steps array
+    if 'steps' not in trajectory:
+        print(f"❌ Missing field: steps")
+        return False
+    print(f"✅ Has field: steps")
     
-    for field in required_fields:
-        if field not in trajectory:
-            print(f"❌ Missing field: {field}")
-            return False
-        print(f"✅ Has field: {field}")
-    
-    # Check history is a list
-    if not isinstance(trajectory['history'], list):
-        print(f"❌ History must be a list")
+    # Check steps is a list
+    if not isinstance(trajectory['steps'], list):
+        print(f"❌ Steps must be a list")
         return False
     
-    print(f"✅ History has {len(trajectory['history'])} steps")
+    if len(trajectory['steps']) == 0:
+        print(f"❌ Steps cannot be empty")
+        return False
+    
+    print(f"✅ Steps has {len(trajectory['steps'])} entries")
+    
+    # Check each step has required fields
+    for i, step in enumerate(trajectory['steps']):
+        for field in ['step', 'state', 'entropy']:
+            if field not in step:
+                print(f"❌ Step {i} missing field: {field}")
+                return False
+    print(f"✅ All steps have required fields")
     
     # Check monotonic entropy decrease (with tolerance)
     print(f"\n📉 Checking entropy monotonicity...")
-    entropies = [step['entropy'] for step in trajectory['history']]
+    entropies = [step['entropy'] for step in trajectory['steps']]
     
     for i in range(1, len(entropies)):
         if entropies[i] > entropies[i-1] + EPSILON:
@@ -152,17 +189,12 @@ def verify_entropy_calculations(frame_data, trajectory):
     print("STEP 2: Verify Entropy Calculations")
     print(f"{'='*60}")
     
-    # Create frame object
-    frame = Frame(
-        id=frame_data['id'],
-        vars=frame_data['vars'],
-        gates=[Gate(**g) for g in frame_data['gates']]
-    )
+    steps = trajectory['steps']
     
     # Verify initial entropy
-    state0 = trajectory['state0']
-    e0_claimed = trajectory['history'][0]['entropy']
-    e0_actual = entropy(frame, state0)
+    state0 = steps[0]['state']
+    e0_claimed = steps[0]['entropy']
+    e0_actual = calculate_entropy(frame_data, state0)
     
     print(f"\n🔢 Initial Entropy:")
     print(f"   Claimed: {e0_claimed:.6f}")
@@ -175,9 +207,9 @@ def verify_entropy_calculations(frame_data, trajectory):
     print(f"✅ Initial entropy verified")
     
     # Verify final entropy
-    state1 = trajectory['state1']
-    e1_claimed = trajectory['history'][-1]['entropy']
-    e1_actual = entropy(frame, state1)
+    state1 = steps[-1]['state']
+    e1_claimed = steps[-1]['entropy']
+    e1_actual = calculate_entropy(frame_data, state1)
     
     print(f"\n🔢 Final Entropy:")
     print(f"   Claimed: {e1_claimed:.6f}")
@@ -190,18 +222,10 @@ def verify_entropy_calculations(frame_data, trajectory):
     print(f"✅ Final entropy verified")
     
     # Verify delta E
-    delta_claimed = trajectory['deltaE']
     delta_actual = e0_actual - e1_actual
     
     print(f"\n📊 Delta E:")
-    print(f"   Claimed: {delta_claimed:.6f}")
     print(f"   Actual:  {delta_actual:.6f}")
-    print(f"   Diff:    {abs(delta_actual - delta_claimed):.9f}")
-    
-    if abs(delta_actual - delta_claimed) > EPSILON:
-        print(f"❌ Delta E mismatch!")
-        return False
-    print(f"✅ Delta E verified")
     
     # Verify positive progress
     if delta_actual <= 0:
@@ -218,32 +242,37 @@ def verify_all_steps(frame_data, trajectory):
     print("STEP 3: Verify All Trajectory Steps")
     print(f"{'='*60}")
     
-    frame = Frame(
-        id=frame_data['id'],
-        vars=frame_data['vars'],
-        gates=[Gate(**g) for g in frame_data['gates']]
-    )
-    
+    steps = trajectory['steps']
     errors = []
     
-    for i, step in enumerate(trajectory['history']):
+    for i, step in enumerate(steps):
         state = step['state']
         entropy_claimed = step['entropy']
         
         # Recompute entropy
-        entropy_actual = entropy(frame, state)
+        entropy_actual = calculate_entropy(frame_data, state)
         
         if abs(entropy_actual - entropy_claimed) > EPSILON:
-            errors.append(f"Step {i}: entropy mismatch")
+            errors.append(f"Step {i}: entropy mismatch ({entropy_claimed:.4f} vs {entropy_actual:.4f})")
         
-        # Verify state validity
+        # Verify state validity (all values 0 or 1)
         for var, val in state.items():
-            if val not in [0, 1, None]:
-                errors.append(f"Step {i}: invalid value for {var}")
+            if val not in [0, 1]:
+                errors.append(f"Step {i}: invalid value for {var} ({val})")
         
         # Verify all vars present
-        if set(state.keys()) != set(frame.vars):
+        if set(state.keys()) != set(frame_data['variables']):
             errors.append(f"Step {i}: missing variables")
+        
+        # Verify flipped variable (if not initial step)
+        if i > 0 and 'flipped' in step and step['flipped']:
+            prev_state = steps[i-1]['state']
+            flipped_var = step['flipped']
+            
+            # Check exactly one variable changed
+            changes = [v for v in state if state[v] != prev_state[v]]
+            if len(changes) != 1 or changes[0] != flipped_var:
+                errors.append(f"Step {i}: flipped variable mismatch")
     
     if errors:
         print(f"❌ Found {len(errors)} error(s):")
@@ -253,7 +282,7 @@ def verify_all_steps(frame_data, trajectory):
             print(f"   ... and {len(errors) - 5} more")
         return False
     
-    print(f"✅ All {len(trajectory['history'])} steps verified")
+    print(f"✅ All {len(steps)} steps verified")
     return True
 
 
@@ -315,6 +344,14 @@ def verify_proof_complete(frame_id, proof_index):
     
     # Verify all steps
     if not verify_all_steps(frame_data, trajectory):
+        return False
+    
+    # Verify on-chain delta matches
+    steps = trajectory['steps']
+    trajectory_delta = steps[0]['entropy'] - steps[-1]['entropy']
+    
+    if abs(proof_data['deltaE'] - trajectory_delta) > EPSILON:
+        print(f"❌ On-chain delta mismatch!")
         return False
     
     # Summary

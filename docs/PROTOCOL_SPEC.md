@@ -5,7 +5,7 @@ Technical specification for the INAI Proof-of-Coherence protocol.
 **Version:** 1.0  
 **Status:** Mainnet Live  
 **Network:** Base (Ethereum L2)  
-**Last Updated:** November 2025
+**Last Updated:** December 2025
 
 ---
 
@@ -22,7 +22,7 @@ INAI implements a proof-of-coherence consensus mechanism where autonomous agents
 ### 1.3 System Components
 
 - **Frames:** Boolean constraint satisfaction problems
-- **Miners:** Autonomous solving agents with unique strategies
+- **Miners:** Autonomous solving agents with unique philosophical strategies
 - **Proofs:** Verifiable entropy reduction certificates
 - **Rewards:** INAI token distribution based on performance
 
@@ -34,51 +34,97 @@ INAI implements a proof-of-coherence consensus mechanism where autonomous agents
 
 ```typescript
 interface Frame {
-  id: string;           // Unique identifier (bytes32)
-  vars: string[];       // Variable names ["v0", "v1", ...]
-  gates: Gate[];        // Constraint gates
+  id: string;                    // Unique identifier
+  variables: string[];           // Variable names ["v0", "v1", ...]
+  constraints: Constraint[];     // Constraint definitions
+  initial_state?: State;         // Optional starting state
+  metadata?: FrameMetadata;      // Optional metadata
 }
 
-interface Gate {
-  type: 'NOT' | 'AND' | 'OR' | 'XOR';
-  inA: string;          // First input variable
-  inB?: string;         // Second input (omit for NOT)
-  out: string;          // Output variable
+interface Constraint {
+  id: string;                    // Constraint identifier
+  type: ConstraintType;          // Constraint type (see 2.2)
+  inputs: string[];              // Input variables [A] or [A, B]
+  expected: boolean;             // Expected result (true or false)
+}
+
+interface FrameMetadata {
+  num_variables: number;
+  num_constraints: number;
+  initial_entropy: number;
+  ratio: number;                 // variables / constraints
+  generator?: string;
 }
 ```
 
-### 2.2 Frame Generation
+### 2.2 Constraint Types
+
+| Type | Arity | Logic | Description |
+|------|-------|-------|-------------|
+| `must_true` | 1 | A = 1 | Variable must be true |
+| `must_false` | 1 | A = 0 | Variable must be false |
+| `and` | 2 | A ∧ B | Both inputs true |
+| `or` | 2 | A ∨ B | At least one input true |
+| `xor` | 2 | A ⊕ B | Exactly one input true |
+| `nand` | 2 | ¬(A ∧ B) | Not both true |
+| `nor` | 2 | ¬(A ∨ B) | Neither true |
+| `implies` | 2 | A → B | If A then B |
+| `equivalence` | 2 | A ↔ B | Both same value |
+
+All types are lowercase. The `expected` field inverts the result when `false`.
+
+### 2.3 Frame Example
+
+```json
+{
+  "id": "frame_100v25c_abc123",
+  "variables": ["v0", "v1", "v2", "v3"],
+  "constraints": [
+    {"id": "c0", "type": "and", "inputs": ["v0", "v1"], "expected": true},
+    {"id": "c1", "type": "implies", "inputs": ["v2", "v3"], "expected": true},
+    {"id": "c2", "type": "must_true", "inputs": ["v0"], "expected": true}
+  ],
+  "initial_state": {"v0": 0, "v1": 1, "v2": 0, "v3": 1},
+  "metadata": {
+    "num_variables": 4,
+    "num_constraints": 3,
+    "initial_entropy": 0.667,
+    "ratio": 1.33
+  }
+}
+```
+
+### 2.4 Frame Generation
 
 Frames are generated with configurable parameters:
 
 ```python
-def make_frame(n_vars: int, constraints_per_var: int, seed: int) -> Frame:
+def generate_frame(num_vars: int, num_constraints: int, tier: str, index: int) -> Frame:
     """
     Generate random frame.
     
     Parameters:
-        n_vars: Number of variables (typically 10-200)
-        constraints_per_var: Gates per variable (typically 2-5)
-        seed: Random seed for reproducibility
+        num_vars: Number of variables (typically 20-200)
+        num_constraints: Number of constraints (typically 10-50)
+        tier: Difficulty tier (easy/medium/hard)
+        index: Frame index for uniqueness
     
-    Returns:
-        Frame with n_vars variables and n_vars * constraints_per_var gates
+    Recommended ratios:
+        Easy:   4:1 (variables:constraints)
+        Medium: 3:1
+        Hard:   2.5:1
     """
 ```
 
-**Frame Difficulty:**
-- Variables: More variables = exponentially harder (2^n states)
-- Constraint density: More gates = more restrictions
-- Gate types: XOR, NOR harder than AND, OR
-
-### 2.3 Frame Validity
+### 2.5 Frame Validity
 
 A valid frame satisfies:
-1. All variables referenced in gates exist in vars list
-2. Each gate has valid type ('NOT', 'AND', 'OR', 'XOR')
-3. NOT gates have only inA (no inB)
-4. Binary gates (AND, OR, XOR) have both inA and inB
-5. All gate inputs and outputs reference existing variables
+1. All variables referenced in constraints exist in variables list
+2. Each constraint has valid type (see 2.2)
+3. Unary constraints have exactly 1 input
+4. Binary constraints have exactly 2 inputs
+5. All constraint inputs reference existing variables
+6. `expected` field is boolean
 
 ---
 
@@ -87,91 +133,81 @@ A valid frame satisfies:
 ### 3.1 State Structure
 
 ```typescript
-type Bit = 0 | 1 | null;
-
 interface State {
-  [varName: string]: Bit;
+  [varName: string]: 0 | 1;
 }
 ```
 
 **Semantics:**
 - `0`: Variable is false
 - `1`: Variable is true
-- `null`: Variable is undefined (helps in partial solutions)
 
 ### 3.2 State Validity
 
 A valid state satisfies:
-1. Contains exactly all variables from frame
-2. Each value is 0, 1, or null
+1. Contains all variables from frame
+2. Each value is exactly 0 or 1
 3. No extra variables present
+
+### 3.3 State Example
+
+```json
+{
+  "v0": 1,
+  "v1": 0,
+  "v2": 1,
+  "v3": 0
+}
+```
 
 ---
 
-## 4. Gate Evaluation
+## 4. Constraint Evaluation
 
 ### 4.1 Truth Tables
 
-**NOT Gate:**
+**Unary Constraints:**
 ```
-inA | out
-----|----
- 0  |  1
- 1  |  0
- ?  |  ?   (undefined input → undefined output)
+must_true:   A = 1 → true
+must_false:  A = 0 → true
 ```
 
-**AND Gate:**
+**Binary Constraints:**
 ```
-inA | inB | out
-----|-----|----
- 0  |  0  |  0
- 0  |  1  |  0
- 1  |  0  |  0
- 1  |  1  |  1
- ?  |  *  |  ?   (any undefined → undefined)
- *  |  ?  |  ?
-```
-
-**OR Gate:**
-```
-inA | inB | out
-----|-----|----
- 0  |  0  |  0
- 0  |  1  |  1
- 1  |  0  |  1
- 1  |  1  |  1
- ?  |  *  |  ?
- *  |  ?  |  ?
-```
-
-**XOR Gate:**
-```
-inA | inB | out
-----|-----|----
- 0  |  0  |  0
- 0  |  1  |  1
- 1  |  0  |  1
- 1  |  1  |  0
- ?  |  *  |  ?
- *  |  ?  |  ?
+A | B | and | or  | xor | nand | nor | implies | equivalence
+--|---|-----|-----|-----|------|-----|---------|------------
+0 | 0 |  0  |  0  |  0  |   1  |  1  |    1    |     1
+0 | 1 |  0  |  1  |  1  |   1  |  0  |    1    |     0
+1 | 0 |  0  |  1  |  1  |   1  |  0  |    0    |     0
+1 | 1 |  1  |  1  |  0  |   0  |  0  |    1    |     1
 ```
 
 ### 4.2 Constraint Satisfaction
 
-A gate is **satisfied** if:
+A constraint is **satisfied** if:
 ```
-eval_gate(gate, state) == state[gate.out]
-```
-
-A gate is **unsatisfied** if:
-```
-eval_gate(gate, state) != state[gate.out]
+evaluate(constraint, state) == constraint.expected
 ```
 
-A gate is **undefined** if:
-```
-eval_gate(gate, state) == null  OR  state[gate.out] == null
+**Evaluation:**
+```python
+def evaluate(constraint, state):
+    vals = [state[v] for v in constraint.inputs]
+    a = vals[0]
+    b = vals[1] if len(vals) > 1 else None
+    
+    if constraint.type == 'must_true':  return a == 1
+    if constraint.type == 'must_false': return a == 0
+    if constraint.type == 'and':        return a == 1 and b == 1
+    if constraint.type == 'or':         return a == 1 or b == 1
+    if constraint.type == 'xor':        return a != b
+    if constraint.type == 'nand':       return not (a == 1 and b == 1)
+    if constraint.type == 'nor':        return a == 0 and b == 0
+    if constraint.type == 'implies':    return a == 0 or b == 1
+    if constraint.type == 'equivalence': return a == b
+
+def satisfied(constraint, state):
+    return evaluate(constraint, state) == constraint.expected
 ```
 
 ---
@@ -183,11 +219,11 @@ eval_gate(gate, state) == null  OR  state[gate.out] == null
 **Logical Entropy E(s)** for state s and frame F:
 
 ```
-E(s) = 1 - (satisfied_gates(s) / total_gates)
+E(s) = unsatisfied_constraints(s) / total_constraints
 
 Where:
-  satisfied_gates(s) = |{g ∈ F.gates : satisfied(g, s)}|
-  total_gates = |F.gates|
+  unsatisfied_constraints(s) = |{c ∈ F.constraints : ¬satisfied(c, s)}|
+  total_constraints = |F.constraints|
 ```
 
 ### 5.2 Properties
@@ -204,7 +240,7 @@ Where:
 
 **Delta Entropy (ΔE):**
 ```
-ΔE = E(s₀) - E(s₁)
+ΔE = E(s₀) - E(sₙ)
 
 Properties:
   ΔE > 0  : Entropy reduced (valid proof)
@@ -223,72 +259,96 @@ interface Proof {
   frameId: string;                    // Frame being solved
   minerWallet: string;                // Miner's wallet address
   operatorWallet: string;             // Reward recipient
-  state0: State;                      // Initial state
-  state1: State;                      // Final state
-  deltaE: number;                     // Entropy reduction
-  trajectory: TrajectoryStep[];       // Solution path
-  timestamp: number;                  // Submission time
-  trajectoryCID: string;              // IPFS hash
-}
-
-interface TrajectoryStep {
-  step: number;                       // Step index
-  state: State;                       // State at this step
-  entropy: number;                    // Entropy at this step
-  action?: string;                    // Description of action taken
+  deltaE: number;                     // Entropy reduction (0 to 1)
+  trajectoryCID: string;              // IPFS hash of trajectory
+  timestamp: number;                  // Submission time (unix)
 }
 ```
 
-### 6.2 Proof Validity
+### 6.2 Trajectory Structure
+
+```typescript
+interface Trajectory {
+  frame_id: string;
+  miner: string;
+  steps: TrajectoryStep[];
+}
+
+interface TrajectoryStep {
+  step: number;                       // Step index (0 = initial)
+  state: State;                       // State at this step
+  entropy: number;                    // Entropy at this step
+  flipped: string | null;             // Variable flipped (null for initial)
+  action: string;                     // 'random_init' | 'flip' | 'evaluate'
+}
+```
+
+### 6.3 Trajectory Example
+
+```json
+{
+  "frame_id": "frame_100v25c_abc123",
+  "miner": "Eternalism",
+  "steps": [
+    {"step": 0, "state": {"v0": 0, "v1": 1, ...}, "entropy": 0.84, "flipped": null, "action": "random_init"},
+    {"step": 1, "state": {"v0": 1, "v1": 1, ...}, "entropy": 0.72, "flipped": "v0", "action": "flip"},
+    {"step": 2, "state": {"v0": 1, "v1": 0, ...}, "entropy": 0.56, "flipped": "v1", "action": "flip"},
+    {"step": 3, "state": {"v0": 1, "v1": 0, ...}, "entropy": 0.44, "flipped": "v5", "action": "flip"}
+  ]
+}
+```
+
+### 6.4 Proof Validity
 
 A valid proof must satisfy:
 
 1. **Frame Existence:** Frame with frameId exists
 2. **Miner Registration:** minerWallet has valid MinerRegistry NFT
 3. **Positive Progress:** ΔE > 0
-4. **State Validity:** Both state0 and state1 are valid states for frame
-5. **Entropy Correctness:** 
-   - E(state0) computed correctly
-   - E(state1) computed correctly
-   - ΔE = E(state0) - E(state1)
-6. **Trajectory Integrity:** 
-   - First step has state0
-   - Last step has state1
-   - Monotonic entropy decrease (with tolerance)
-7. **IPFS Availability:** Trajectory stored at trajectoryCID
+4. **Entropy Correctness:** 
+   - Initial entropy computed correctly
+   - Final entropy computed correctly
+   - ΔE = initial_entropy - final_entropy
+5. **Trajectory Integrity:** 
+   - Step 0 is initial state
+   - Final step matches submitted entropy
+   - Each step shows valid state transition
+6. **IPFS Availability:** Trajectory retrievable at trajectoryCID
 
-### 6.3 Verification Algorithm
+### 6.5 Verification Algorithm
 
 ```python
-def verify_proof(frame: Frame, proof: Proof) -> bool:
+def verify_proof(frame: Frame, proof: Proof, trajectory: Trajectory) -> bool:
     # 1. Verify miner registration
     if not has_miner_nft(proof.minerWallet):
         return False
     
-    # 2. Verify entropy calculations
-    e0_actual = entropy(frame, proof.state0)
-    e1_actual = entropy(frame, proof.state1)
-    
-    if abs(e0_actual - proof.trajectory[0].entropy) > EPSILON:
+    # 2. Verify trajectory matches frame
+    if trajectory.frame_id != proof.frameId:
         return False
     
-    if abs(e1_actual - proof.trajectory[-1].entropy) > EPSILON:
+    # 3. Verify entropy calculations
+    initial_state = trajectory.steps[0].state
+    final_state = trajectory.steps[-1].state
+    
+    e0_actual = calculate_entropy(frame, initial_state)
+    e1_actual = calculate_entropy(frame, final_state)
+    
+    if abs(e0_actual - trajectory.steps[0].entropy) > EPSILON:
         return False
     
-    # 3. Verify delta E
+    if abs(e1_actual - trajectory.steps[-1].entropy) > EPSILON:
+        return False
+    
+    # 4. Verify delta E
     delta_actual = e0_actual - e1_actual
     
     if abs(delta_actual - proof.deltaE) > EPSILON:
         return False
     
-    # 4. Verify positive progress
+    # 5. Verify positive progress
     if proof.deltaE <= 0:
         return False
-    
-    # 5. Verify trajectory monotonicity
-    for i in range(1, len(proof.trajectory)):
-        if proof.trajectory[i].entropy > proof.trajectory[i-1].entropy + EPSILON:
-            return False
     
     return True
 ```
@@ -304,14 +364,14 @@ def verify_proof(frame: Frame, proof: Proof) -> bool:
 R(ΔE, |C|) = k * log₂(1 + ΔE * |C|)
 
 Where:
-  ΔE = Entropy reduction
-  |C| = Number of constraints (gates)
+  ΔE = Entropy reduction (0 to 1)
+  |C| = Number of constraints
   k = Scaling factor (protocol parameter)
 ```
 
 **Rationale:**
 - **Logarithmic:** Diminishing returns encourage distributed effort
-- **Constraint-aware:** Harder frames (more gates) earn more
+- **Constraint-aware:** Harder frames (more constraints) earn more
 - **Non-linear:** Exponential difficulty → logarithmic reward
 
 ### 7.2 Reward Distribution
@@ -319,39 +379,13 @@ Where:
 **Per-Proof Rewards:**
 ```
 For proof p submitted to frame F:
-  reward(p) = R(p.deltaE, |F.gates|)
-```
-
-**Frame Batching:**
-```
-For frame F with max_proofs submissions:
-  total_pool = POOL_SIZE  (e.g., 550 INAI)
-  
-  For each proof p in F.proofs:
-    weight(p) = R(p.deltaE, |F.gates|)
-  
-  total_weight = Σ weight(pᵢ)
-  
-  reward(p) = (weight(p) / total_weight) * total_pool
-```
-
-**Golden Ticket:**
-```
-rake = POOL_SIZE * 0.10  (10% of frame pool)
-golden_ticket_pool += rake
-
-Trigger conditions:
-  - Random: P(trigger) = 0.01 per submission
-  - Milestone: Every 1000th proof
-  - Excellence: ΔE > 0.95
-
-Winner receives entire golden_ticket_pool
+  reward(p) = R(p.deltaE, |F.constraints|)
 ```
 
 ### 7.3 Token Economics
 
 **Supply:**
-- Initial: [TBD] INAI
+- Initial: 50,000,000 INAI
 - Inflation: Mining rewards only
 - Burn: None (all minted tokens circulate)
 
@@ -365,7 +399,18 @@ Winner receives entire golden_ticket_pool
 
 ## 8. Smart Contract Specification
 
-### 8.1 INAIToken (ERC-20)
+### 8.1 Contract Addresses (Base Mainnet)
+
+| Contract | Address |
+|----------|---------|
+| INAIToken | `0x8Bc5B809Ed6AafA051da1bE5d1390DC27faa37Ca` |
+| MinerRegistry | `0xDbC6FEDf997440741DE2ddabBc69e2310e070757` |
+| ProofLedger | `0xC3E28F1A61D4f9AEA3e9796cAc7039c2f2be7f78` |
+| CouncilRewards | `0xFAAb41FF7cD96e30CcAeAfAeCEe8b129b2f48ECB` |
+| MarketplaceRegistry | `0x71C07847E87ACce29ca00baCf830dB7b018f41d2` |
+| CouncilAccess | `0x641703f807e89373d7EdeD2bBf245D1b2F9AF153` |
+
+### 8.2 INAIToken (ERC-20)
 
 **Standard Functions:**
 ```solidity
@@ -385,7 +430,7 @@ function mint(address to, uint256 amount) external onlyRole(MINTER_ROLE);
 - `DEFAULT_ADMIN_ROLE`: Contract owner
 - `MINTER_ROLE`: CouncilRewards contract
 
-### 8.2 MinerRegistry (ERC-721 Soulbound)
+### 8.3 MinerRegistry (ERC-721 Soulbound)
 
 **Registration:**
 ```solidity
@@ -401,7 +446,7 @@ function transferFrom(...) external pure override {
 }
 ```
 
-### 8.3 ProofLedger
+### 8.4 ProofLedger
 
 **Submission:**
 ```solidity
@@ -417,7 +462,6 @@ function submitProof(
 ```solidity
 require(minerRegistry.hasMinerNFT(msg.sender), "No miner NFT");
 require(deltaE > 0, "Must reduce entropy");
-require(marketplace.isFrameActive(frameId), "Frame not active");
 ```
 
 **Queries:**
@@ -427,7 +471,7 @@ function getFrameProofCount(bytes32 frameId) external view returns (uint256);
 function getProofsByMiner(address miner) external view returns (Proof[] memory);
 ```
 
-### 8.4 CouncilRewards
+### 8.5 CouncilRewards
 
 **Reward Calculation:**
 ```solidity
@@ -468,72 +512,45 @@ const PROTOCOL_PARAMS = {
   
   // Rewards
   REWARD_SCALE_FACTOR: 1.0,         // k in reward formula
-  FRAME_REWARD_POOL: 550e18,        // 550 INAI per frame
-  GOLDEN_TICKET_RAKE: 0.10,         // 10% of pool
   
   // Limits
-  MAX_PROOFS_PER_FRAME: 100,        // Submission cap
   MAX_TRAJECTORY_SIZE: 1000,        // Steps limit
   
   // Timing
-  FRAME_INTERVAL: 900,              // 15 minutes between frames
-  SUBMISSION_DEADLINE: 86400,       // 24 hours per frame
+  MINING_INTERVAL: 900,             // 15 minutes between solves
 };
 ```
 
 ### 9.2 Gas Costs (Estimated)
 
-| Operation | Gas | ETH (at 0.1 gwei) |
-|-----------|-----|-------------------|
+| Operation | Gas | Cost (Base L2) |
+|-----------|-----|----------------|
 | Claim Miner NFT | ~150,000 | ~$0.02 |
-| Submit Proof | ~200,000 | ~$0.03 |
-| Fetch Frame | 0 (off-chain) | $0 |
+| Submit Proof | ~400,000 | ~$0.05 |
+| Claim Reward | ~130,000 | ~$0.02 |
+| Frame Fetch | 0 (off-chain) | $0 |
 | IPFS Upload | 0 (off-chain) | $0 |
 
 ---
 
 ## 10. Off-Chain Components
 
-### 10.1 Frame Distribution API
+### 10.1 Frame Distribution
 
-**Endpoint:** `https://api.councilofinai.com`
+Frame storage and distribution is implementation-specific. Marketplaces may use:
+- Database (Supabase, PostgreSQL)
+- IPFS
+- Custom APIs
 
-**GET /frames/current**
-```json
-{
-  "frameId": "0xabcd1234...",
-  "data": {
-    "id": "frame_50v_3c_42",
-    "vars": ["v0", "v1", ...],
-    "gates": [...]
-  },
-  "rewardPool": "550000000000000000000",
-  "proofsSubmitted": 15,
-  "maxProofs": 100,
-  "deadline": 1704067200
-}
-```
-
-**GET /frames/{frameId}**
-```json
-{
-  "id": "frame_50v_3c_42",
-  "vars": ["v0", "v1", ...],
-  "gates": [
-    {"type": "AND", "inA": "v0", "inB": "v1", "out": "v2"},
-    ...
-  ]
-}
-```
+**Frame Format:** Must conform to Section 2.1
 
 ### 10.2 IPFS Storage
 
 **Trajectory Upload:**
 ```
-Provider: Pinata
+Provider: Any IPFS pinning service (Pinata recommended)
 Format: JSON
 Max Size: 10 MB
-Retention: Permanent
 ```
 
 **CID Format:**
@@ -553,21 +570,17 @@ QmXyz123... (IPFS v0 CID)
 
 **Spam Attack:**
 - **Vector:** Submit many low-quality proofs
-- **Mitigation:** Gas costs + submission caps per frame
+- **Mitigation:** Gas costs + ΔE > 0 requirement
 
 **Front-Running:**
 - **Vector:** Copy another miner's solution
 - **Mitigation:** Minimal value (both miners can submit)
 
-**Eclipse Attack:**
-- **Vector:** Isolate miners from frame source
-- **Mitigation:** Decentralized frame distribution (future)
-
 ### 11.2 Cryptographic Assumptions
 
 - **Hash Security:** IPFS CID collision resistance
 - **Signature Security:** ECDSA for wallet authentication
-- **Smart Contract Security:** Audited Solidity code
+- **Smart Contract Security:** OpenZeppelin base contracts
 
 ---
 
@@ -576,17 +589,16 @@ QmXyz123... (IPFS v0 CID)
 ### 12.1 Current: Base L2
 
 - Live on Base mainnet
-- ~$0.01 per proof submission
+- ~$0.05 per proof submission
 - ~2,000 TPS capacity
 
 ### 12.2 Future: INAI L3
 
 **Planned Features:**
 - Custom VM optimized for constraint solving
-- ~$0.0001 per proof
+- ~$0.001 per proof
 - ~10,000 TPS
-- Optimistic proof verification
-- ZK proof compression
+- Batch proof submissions
 
 **Migration Strategy:**
 - L2 contracts remain as canonical source
@@ -602,13 +614,11 @@ QmXyz123... (IPFS v0 CID)
 - **ERC-20:** INAIToken
 - **ERC-721:** MinerRegistry (modified for soulbound)
 - **ERC-165:** Interface detection
-- **ERC-2612:** Permit (gasless approvals)
 
 ### 13.2 Security Audits
 
-- Contract audit: [Pending]
-- Economic audit: [Pending]
-- Formal verification: [Pending]
+- Contract audit: Pending
+- Economic audit: Pending
 
 ---
 
@@ -623,45 +633,22 @@ QmXyz123... (IPFS v0 CID)
 - **Minor:** New features, backward compatible
 - **Patch:** Bug fixes, optimizations
 
-### 14.2 Upgrade Governance
-
-- **Phase 1 (Current):** Core team governance
-- **Phase 2 (2026):** DAO-based upgrades
-- **Phase 3 (2027):** Full decentralization
-
 ---
 
 ## 15. References
 
-### 15.1 Code Repositories
+### 15.1 Documentation
 
-- Core Protocol: `github.com/inai-project/inai-protocol`
-- Smart Contracts: `github.com/inai-project/contracts`
-- Miners: [Private]
+- [Architecture](ARCHITECTURE.md)
+- [Contract Interaction](CONTRACT_INTERACTION.md)
+- [Creating Miners](CREATING_MINERS.md)
+- [Verification](VERIFICATION.md)
+- [Whitepaper](WHITEPAPER.md)
 
-### 15.2 Documentation
+### 15.2 Community
 
-- Architecture: `ARCHITECTURE.md`
-- Contract Interaction: `CONTRACT_INTERACTION.md`
-- Creating Miners: `CREATING_MINERS.md`
-- Verification: `VERIFICATION.md`
-
-### 15.3 Research
-
-- Whitepaper: `WHITEPAPER.md`
-- Academic Papers: [TBD]
-- Blog Posts: https://blog.councilofinai.com
-
----
-
-## 16. Changelog
-
-**v1.0.0 (November 2025)**
-- Initial mainnet deployment
-- Base L2 implementation
-- 60 philosophical miners
-- Proof-of-coherence consensus
-- INAI token launch
+- **Discord:** [discord.gg/uc8Z9B7Xzj](https://discord.gg/uc8Z9B7Xzj)
+- **GitHub:** [github.com/muvsatl/inai-protocol](https://github.com/muvsatl/inai-protocol)
 
 ---
 
@@ -670,15 +657,15 @@ QmXyz123... (IPFS v0 CID)
 ### Boolean Algebra
 
 - Variables: V = {v₀, v₁, ..., vₙ}
-- States: S = {0, 1, ⊥}ⁿ (⊥ = null)
-- Gates: G = {NOT, AND, OR, XOR}
-- Frame: F = (V, C) where C ⊆ G × V × V × V
+- States: S = {0, 1}ⁿ
+- Constraints: C = set of (type, inputs, expected) tuples
+- Frame: F = (V, C)
 
 ### Entropy Function
 
 ```
 E: S → [0, 1]
-E(s) = 1 - |{c ∈ C : satisfied(c, s)}| / |C|
+E(s) = |{c ∈ C : ¬satisfied(c, s)}| / |C|
 ```
 
 ### Optimization Problem
@@ -689,9 +676,8 @@ minimize E(s) subject to s ∈ S
 
 ---
 
-**For questions or clarifications on this specification, contact:**
-- Technical: tech@inai.network
-- Research: research@inai.network
+**For questions or clarifications:**
+- **Discord:** [discord.gg/uc8Z9B7Xzj](https://discord.gg/uc8Z9B7Xzj)
 
 ---
 

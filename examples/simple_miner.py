@@ -17,9 +17,9 @@ import argparse
 from pathlib import Path
 
 # Add core to path
-sys.path.insert(0, str(Path(__file__).parent.parent))
+sys.path.insert(0, str(Path(__file__).parent.parent / "core"))
 
-from core.logic import Frame, Gate, entropy, eval_gate
+from logic import Frame, Constraint, entropy
 
 
 class SimpleMiner:
@@ -32,88 +32,90 @@ class SimpleMiner:
     3. Repeat until no improvement possible
     """
     
-    def __init__(self, frame_data):
-        """Initialize with frame data."""
-        self.frame = Frame(
-            id=frame_data['id'],
-            vars=frame_data['vars'],
-            gates=[Gate(**g) for g in frame_data['gates']]
-        )
+    def __init__(self, frame: Frame):
+        """Initialize with frame."""
+        self.frame = frame
         self.state = self._random_initial_state()
         self.trajectory = []
     
     def _random_initial_state(self):
-        """Generate random initial state with some undefined variables."""
-        state = {}
-        for var in self.frame.vars:
-            if random.random() < 0.33:  # 33% chance of undefined
-                state[var] = None
-            else:
-                state[var] = random.randint(0, 1)
-        return state
+        """Generate random initial state."""
+        return {var: random.randint(0, 1) for var in self.frame.variables}
     
-    def _flip_bit(self, bit):
-        """Flip a bit (or make defined if None)."""
-        if bit is None:
-            return random.randint(0, 1)
-        return 1 - bit
+    def _flip(self, state, var):
+        """Flip a variable's value."""
+        new_state = state.copy()
+        new_state[var] = 1 - new_state.get(var, 0)
+        return new_state
     
-    def solve(self, max_iters=200, eps=1e-3):
+    def solve(self, max_iters=200):
         """
         Solve the frame by greedy entropy reduction.
         
         Args:
             max_iters: Maximum iterations
-            eps: Stop if entropy < eps
             
         Returns:
             Dictionary with solution results
         """
+        # Use frame's initial state if available, otherwise random
+        if self.frame.initial_state:
+            self.state = self.frame.initial_state.copy()
+        else:
+            self.state = self._random_initial_state()
+        
         # Initial entropy
         e0 = entropy(self.frame, self.state)
-        e_prev = e0
+        e_current = e0
         
         # Record trajectory
-        self.trajectory = [{'step': 0, 'entropy': e0, 'state': dict(self.state)}]
+        self.trajectory = [{
+            'step': 0,
+            'entropy': e0,
+            'state': self.state.copy(),
+            'flipped': None,
+            'action': 'initial'
+        }]
         
         print(f"Initial entropy: {e0:.4f}")
         print(f"Initial state: {self.state}")
         print()
         
-        for iteration in range(max_iters):
-            best_state = dict(self.state)
-            best_entropy = e_prev
-            improved = False
+        for iteration in range(1, max_iters + 1):
+            best_state = self.state
+            best_entropy = e_current
+            best_var = None
             
             # Try flipping each variable
-            for var in self.frame.vars:
-                trial_state = dict(self.state)
-                trial_state[var] = self._flip_bit(trial_state[var])
-                
+            for var in self.frame.variables:
+                trial_state = self._flip(self.state, var)
                 e_trial = entropy(self.frame, trial_state)
                 
-                # Keep if better
                 if e_trial < best_entropy:
                     best_state = trial_state
                     best_entropy = e_trial
-                    improved = True
+                    best_var = var
             
-            # Update state if improvement found
-            if improved:
-                self.state = best_state
-                e_prev = best_entropy
-                
-                # Record step
-                self.trajectory.append({
-                    'step': iteration + 1,
-                    'entropy': e_prev,
-                    'state': dict(self.state)
-                })
-                
-                print(f"Step {iteration + 1}: entropy = {e_prev:.4f}")
+            # No improvement found
+            if best_var is None:
+                break
             
-            # Stop if converged
-            if not improved or e_prev < eps:
+            # Accept improvement
+            self.state = best_state
+            e_current = best_entropy
+            
+            self.trajectory.append({
+                'step': iteration,
+                'entropy': e_current,
+                'state': self.state.copy(),
+                'flipped': best_var,
+                'action': 'flip'
+            })
+            
+            print(f"Step {iteration}: flipped {best_var}, entropy = {e_current:.4f}")
+            
+            # Perfect solution
+            if e_current == 0:
                 break
         
         e1 = entropy(self.frame, self.state)
@@ -128,24 +130,27 @@ class SimpleMiner:
         print("=" * 50)
         
         return {
-            'state0_entropy': e0,
-            'state1_entropy': e1,
+            'initialState': self.trajectory[0]['state'],
+            'finalState': self.state,
+            'initialEntropy': e0,
+            'finalEntropy': e1,
             'deltaE': delta_e,
-            'iters': len(self.trajectory) - 1,
+            'steps': len(self.trajectory) - 1,
             'trajectory': self.trajectory,
-            'final_state': self.state
+            'converged': e1 == 0
         }
 
 
 def generate_test_frame():
-    """Generate a simple test frame."""
+    """Generate a simple test frame in production format."""
     return {
-        'id': 'test_frame_3v_2c',
-        'vars': ['v0', 'v1', 'v2'],
-        'gates': [
-            {'type': 'AND', 'inA': 'v0', 'inB': 'v1', 'out': 'v2'},
-            {'type': 'OR', 'inA': 'v0', 'inB': 'v1', 'out': 'v2'}
-        ]
+        'id': 'test_3v_2c',
+        'variables': ['v0', 'v1', 'v2'],
+        'constraints': [
+            {'id': 'c0', 'type': 'and', 'inputs': ['v0', 'v1'], 'expected': True},
+            {'id': 'c1', 'type': 'or', 'inputs': ['v1', 'v2'], 'expected': True}
+        ],
+        'initial_state': {'v0': 0, 'v1': 0, 'v2': 0}
     }
 
 
@@ -155,7 +160,6 @@ def main():
     parser.add_argument('--seed', type=int, help='Random seed for reproducibility')
     args = parser.parse_args()
     
-    # Set random seed if provided
     if args.seed is not None:
         random.seed(args.seed)
     
@@ -168,13 +172,15 @@ def main():
         frame_data = generate_test_frame()
         print("Using test frame (3 variables, 2 constraints)")
     
-    print(f"Frame ID: {frame_data['id']}")
-    print(f"Variables: {len(frame_data['vars'])}")
-    print(f"Constraints: {len(frame_data['gates'])}")
+    frame = Frame.from_dict(frame_data)
+    
+    print(f"Frame ID: {frame.id}")
+    print(f"Variables: {len(frame.variables)}")
+    print(f"Constraints: {len(frame.constraints)}")
     print()
     
     # Create and run miner
-    miner = SimpleMiner(frame_data)
+    miner = SimpleMiner(frame)
     result = miner.solve()
     
     # Success check

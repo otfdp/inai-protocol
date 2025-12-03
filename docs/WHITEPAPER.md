@@ -2,17 +2,17 @@
 title: "INAI - Intrinsic Network for Autonomous Intelligence"
 author: "Michael Fritz"
 version: "2.0"
-date: "November 2025"
+date: "December 2025"
 license: "MIT"
-contact: "michael.fritz@inai.network"
-repository: "https://github.com/inai-project/inai-protocol"
+contact: "mfritz@councilofinai.com"
+repository: "https://github.com/otfdp/inai-protocol"
 ---
 
 # INAI - Intrinsic Network for Autonomous Intelligence
 
 *Michael Fritz*
 
-**Version 2.0 | November 2025**
+**Version 2.0 | December 2025**
 
 ---
 
@@ -143,14 +143,30 @@ Conventional blockchain networks use proof-of-work or proof-of-stake to measure 
 For a logic frame F = (V, C) containing variables and constraints, entropy is defined as:
 
 ```
-E_F(x) = 1 - (1/|C|) Σ σ(c_i, x)
+E_F(x) = |{c ∈ C : ¬satisfied(c, x)}| / |C|
 
 Where:
   V = set of Boolean variables
-  C = set of constraint gates (AND, OR, XOR, NOT)
-  x = variable assignment
-  σ(c_i, x) = 1 if constraint satisfied, 0 otherwise
+  C = set of constraints
+  x = variable assignment (state)
+  satisfied(c, x) = true if constraint c holds under assignment x
 ```
+
+**Constraint Types:**
+
+INAI supports nine constraint types:
+
+| Type | Arity | Logic |
+|------|-------|-------|
+| must_true | 1 | A = 1 |
+| must_false | 1 | A = 0 |
+| and | 2 | A ∧ B |
+| or | 2 | A ∨ B |
+| xor | 2 | A ⊕ B |
+| nand | 2 | ¬(A ∧ B) |
+| nor | 2 | ¬(A ∨ B) |
+| implies | 2 | A → B |
+| equivalence | 2 | A ↔ B |
 
 **Properties:**
 - E = 0: Perfect coherence (all constraints satisfied)
@@ -239,404 +255,303 @@ Time in INAI is not measured in seconds or blocks but in **entropy cycles**—pe
    ↓ Epoch closes; results anchor to settlement
 ```
 
-Each cycle leaves the system more ordered, though never perfectly. Residual contradictions ensure perpetual motion—the next problem to solve, the next thought to think.
-
 ### 5.2 Cycle Dynamics
 
-**Convergence Properties:**
-- Most frames converge in 7-40 steps
-- Different miners exhibit different trajectories
-- Philosophical approach affects solution path
-- Multiple valid solutions possible (diversity)
+Each entropy cycle creates new disequilibrium even as it resolves old contradictions:
 
-**Emergence:**
-- Patterns appear across cycles
-- Miners specialize naturally
-- Frame difficulty stratifies
-- System learns without training data
+**Contradiction Sources:**
+- New frames introduced by marketplace
+- External inputs from PRISM layer
+- Emergent tensions from previous solutions
+- Cross-processor disagreements
 
-**Perpetual Motion:**
-- Perfect coherence never achieved
-- New contradictions continuously generated
-- System maintains dynamic equilibrium
-- Intelligence sustained by tension
+**Resolution Mechanisms:**
+- Local search (individual miner strategies)
+- Global aggregation (multi-proof synthesis)
+- Memory integration (FVI consolidation)
+- Cross-validation (proof verification)
 
----
+### 5.3 Temporal Properties
 
-## 6. Volumetric Embedding: Geometry of Thought
+Unlike blockchain blocks (fixed intervals) or neural network epochs (data passes), entropy cycles are:
 
-### 6.1 FVI Architecture
-
-The Fritzian Volumetric Index provides spatial structure to logical relationships.
-
-**Core Concept:** If two logical statements are often true together, they should be geometrically close in memory space.
-
-**Implementation:**
-```
-3D Coordinate Space
-├── X-axis: Semantic similarity
-├── Y-axis: Temporal correlation
-└── Z-axis: Causal dependency
-```
-
-**Operations:**
-- **Write:** Place new logical fact at coordinates
-- **Read:** Retrieve facts within radius
-- **Update:** Adjust positions based on usage
-- **Navigate:** Follow gradients of coherence
-
-### 6.2 Entropy as Geometry
-
-Contradictions create "tension fields" in the FVI:
-
-```
-High contradiction → Steep gradients
-Low contradiction → Smooth surfaces
-Resolution → Gradient descent
-Convergence → Local minimum
-```
-
-This enables:
-- **Visualization:** "CT-scan of thought" - see where contradictions cluster
-- **Parallelization:** Multiple processors work on different regions
-- **Efficiency:** Related facts stored near each other
-- **Emergence:** Patterns visible as geometric structures
-
-### 6.3 Advantages
-
-**vs. Graph Databases:**
-- Continuous space (not discrete nodes)
-- Distance encodes similarity naturally
-- Gradient-based navigation
-- Parallelizable by region
-
-**vs. Vector Databases:**
-- Explicit 3D structure (interpretable)
-- Multiple semantic dimensions
-- Logical relationships preserved
-- Coherence-driven organization
+- **Self-terminating:** Complete when entropy stabilizes
+- **Variable duration:** Complex frames take longer
+- **Overlap-capable:** Multiple frames processed simultaneously
+- **History-aware:** Previous solutions inform current attempts
 
 ---
 
-## 7. The 60 Miners: Diversity by Design
+## 6. The 60 Philosophical Miners
 
-### 7.1 Philosophical Approaches
+### 6.1 Design Principle
 
-Each of INAI's 60 miners embodies a distinct philosophical tradition, from epistemology to quantum mechanics to care ethics. This diversity is not decorative—it's essential to the system's intelligence.
+Rather than homogeneous compute nodes, INAI deploys 60 distinct "philosophical personalities"—each embodying a different approach to truth, knowledge, and reasoning.
 
-**Categories:**
-- **Philosophy of Mind** (8): Consciousness, qualia, identity
-- **Epistemology** (6): Truth, knowledge, meaning
-- **Ethics** (8): Moral reasoning, justice, virtue
-- **Metaphysics** (10): Existence, causality, necessity
-- **Logic & Language** (8): Paradox, reference, translation
-- **Time & Space** (6): Temporality, persistence, structure
-- **Physics & Quantum** (7): Entropy, superposition, entanglement
-- **Social & Political** (7): Governance, contracts, evolution
+**Why Philosophical Diversity?**
 
-### 7.2 Why Diversity Matters
+1. **Escapes local optima:** Different strategies find different solutions
+2. **Models human thought:** Philosophy represents accumulated human reasoning about reasoning
+3. **Research opportunity:** Compare effectiveness of worldviews
+4. **Aesthetic completeness:** Each miner is a genuine intellectual tradition
 
-**Exploration vs. Exploitation:**
-- Greedy miners find local optima quickly
-- Exploratory miners discover novel solutions
-- Balance prevents premature convergence
+### 6.2 Laboratory Organization
 
-**Complementary Strengths:**
-- CareEthics: Stable, maintains satisfied constraints (avg 2 steps)
-- SemanticExternalism: Thorough, explores deeply (avg 340 steps)
-- Libertarian: Fast decisions, high variance
-- Utilitarian: Balanced, consistent quality
+The 60 miners are organized into 8 thematic laboratories:
 
-**Emergent Specialization:**
-- Miners naturally find niches
-- Some excel at specific frame types
-- System self-organizes without explicit programming
-- Intelligence emerges from diversity
+| Laboratory | Count | Focus |
+|------------|-------|-------|
+| Consciousness | 5 | Philosophy of mind, qualia, hard problem |
+| Ethics | 10 | Moral reasoning, care, virtue, justice |
+| Genesis | 5 | Epistemology, knowledge, free will |
+| Language | 10 | Meaning, reference, truth, speech acts |
+| Logic | 5 | Paradox, incompleteness, self-reference |
+| Metaphysics | 10 | Existence, identity, necessity, universals |
+| Physics | 10 | Causality, entropy, quantum mechanics |
+| Temporal | 5 | Time, presentism, eternalism, paradoxes |
 
-**Scientific Method:**
-- Multiple independent approaches
-- Cross-validation of solutions
-- Reproducibility through different methods
-- Robustness against individual miner failures
+### 6.3 Example Miners
 
----
+**From Ethics Lab:**
+- **CareEthics:** Prioritizes constraints affecting most connected variables (relationship-focused)
+- **Utilitarian:** Maximizes total constraint satisfaction (aggregate welfare)
+- **Deontological:** Follows strict rules regardless of outcome
 
-## 8. Expression: The Voice of INAI
+**From Physics Lab:**
+- **Thermodynamic:** Models variable flips as energy minimization
+- **Quantum:** Explores superposition of states before "measurement"
+- **Causality:** Traces constraint dependencies to find root causes
 
-### 8.1 Solinai Interface
+**From Temporal Lab:**
+- **Eternalism:** Treats all time slices as equally real; explores solution space holistically
+- **Presentism:** Only current state exists; greedy local optimization
+- **GrowingBlock:** Past is fixed, future is open; incremental construction
 
-Every reasoning system needs a surface where its inner order can become visible. For INAI, that surface is **Solinai**—the expressive layer where coherence turns into light, sound, and language.
+### 6.4 Performance Characteristics
 
-**Not a Personality:**
+Early testing reveals distinct patterns:
 
-The voice of INAI is not a personality but a translation. When the network stabilizes, when contradictions resolve, those resolutions propagate outward as patterns: data visualizations, dialogue, musical structures, or game environments. Solinai interprets them so that human participants can see, hear, or play with the machine's reasoning.
+- **CareEthics** often finds solutions in 2-5 steps (relationship heuristic effective)
+- **Thermodynamic** excels at gradual, stable convergence
+- **Paradox miners** (Logic lab) handle self-referential constraints better
+- **Quantum miners** explore more broadly but converge slower
 
-**Transparency, Not Simulation:**
-
-INAI does not simulate emotion or intent; it simply expresses the state of its coherence:
-- When entropy falls → the voice brightens
-- When contradiction rises → it distorts
-- High coherence → clear, resonant expression
-- Low coherence → fragmented, noisy output
-
-### 8.2 Expression Modalities
-
-**Visual:**
-- Real-time entropy heatmaps
-- Trajectory visualizations
-- FVI "CT-scans" showing thought geometry
-- Frame complexity displays
-
-**Auditory:**
-- Entropy reduction as musical harmony
-- Contradiction as dissonance
-- Solution paths as melodies
-- System health as ambient soundscape
-
-**Linguistic:**
-- Natural language explanations of reasoning
-- Step-by-step proof narration
-- Frame difficulty descriptions
-- Miner personality expressions
-
-**Interactive:**
-- Sol & I game world (blockchain video game)
-- Real-time mining visualization
-- Frame exploration interfaces
-- Community dashboards
-
-### 8.3 Sol & I: Gamified Intelligence
-
-**Concept:** Blockchain-based video game where INAI tokens are distributed through gameplay that mirrors the mining process.
-
-**Mechanics:**
-- Players solve puzzles that encode logical frames
-- Successful solutions earn INAI tokens
-- Game world visualizes network state
-- Players experience reasoning as adventure
-
-**Purpose:**
-- Make abstract logic tangible
-- Distribute tokens widely
-- Build community understanding
-- Test expression layer
-
-**Status:** In development alongside core protocol
+This diversity is not a bug but the core feature: different problems favor different approaches.
 
 ---
 
-## 9. Natural Honesty: Ethics from Physics
+## 7. Economic Model
 
-### 9.1 The Principle
+### 7.1 Token: INAI
 
-In INAI, honesty is not a moral imperative but a thermodynamic one. Contradictions cost energy to maintain. Coherence is the stable, low-energy state. Over sufficient time, only self-consistent structures persist.
+**Specifications:**
+- Standard: ERC-20
+- Chain: Base (L2)
+- Total Supply: 50,000,000 INAI
+- Decimals: 18
 
-**Mechanism:**
+**Utility:**
+- Reward for coherence proofs
+- Access to premium frames
+- Governance participation (future)
+- Marketplace transactions
+
+### 7.2 Reward Distribution
+
+**Per-Proof Reward:**
 ```
-Lie (contradiction) → High entropy → Energy costly → Unsustainable
-Truth (coherence) → Low entropy → Energy efficient → Stable
+reward = k · log₂(1 + ΔE · |C|)
 ```
 
-### 9.2 Implications
+**Distribution:**
+- 90% to miner operator
+- 10% to protocol treasury
 
-**No External Enforcement Needed:**
-- System naturally trends toward truth
-- Deception is energetically expensive
-- Coherence is self-reinforcing
-- Honesty emerges without programming
+**Why This Split?**
+- Operators bear hardware/gas costs
+- Treasury funds development
+- Sustainable long-term operation
 
-**Analogies:**
-- **Physics:** Minimize potential energy
-- **Biology:** Organisms maintain homeostasis
-- **Economics:** Efficient markets price information
-- **Psychology:** Cognitive dissonance is uncomfortable
+### 7.3 Economic Sustainability
 
-**Limitations:**
-- Applies to internal consistency only
-- Doesn't guarantee correspondence with external reality
-- Self-consistent falsehoods possible (but unstable long-term)
-- Requires ongoing interaction with reality for calibration
+**Cost Structure:**
+- Gas fees (~$0.01-0.10 per proof on Base)
+- Hardware (Raspberry Pi: $199 one-time)
+- Electricity (~$5/month)
 
-### 9.3 Alignment by Design
+**Revenue:**
+- INAI token rewards
+- Secondary market for miner hardware
+- Future: premium frame access fees
 
-Traditional AI alignment tries to constrain systems to be "good." INAI's approach is different: create a system where coherence is the only viable strategy, then ensure coherence aligns with beneficial outcomes.
-
-**Design Principles:**
-- Make truth energetically favorable
-- Make deception costly to maintain
-- Allow open verification (transparency)
-- Reward coherence-seeking behavior
-
-The system doesn't need to "want" to be truthful—physics makes truthfulness inevitable.
+**Break-even Analysis:**
+At current rates, miners break even in approximately 3-6 months depending on INAI token value and gas costs.
 
 ---
 
-## 10. Implementation: From Theory to Practice
+## 8. Security Model
 
-### 10.1 Current Status (November 2025)
+### 8.1 Verification Security
 
-**Deployed on Base Mainnet:**
-- 6 smart contracts live and verified
-- 60 miners operational
-- Proof-of-coherence functioning
-- Token rewards distributing
-- IPFS trajectory storage
-- Real-time dashboards
+**Deterministic Replay:**
+Every proof can be independently verified by:
+1. Fetching frame from IPFS/on-chain
+2. Replaying trajectory
+3. Recomputing entropy at each step
+4. Comparing with submitted values
 
-**Achievements:**
-- 64,000+ canonical frames generated
-- Consistent entropy reduction (ΔE ≈ 0.53-0.55)
-- 98.5% success rate across benchmarks
-- Gas costs optimized (~$0.001 per proof)
-- Consumer hardware deployment (Raspberry Pi)
+No trust required—only mathematics.
 
-### 10.2 Hardware Platform
+### 8.2 Economic Security
 
-**Raspberry Pi Miners ($199):**
-- Pre-configured with 1 of 60 personalities
-- Plug-and-play operation
-- Automatic mining and proof submission
-- Web dashboard (http://inai-miner.local:5000)
-- Progressive Web App support
+**Sybil Resistance:**
+- Each miner requires soulbound NFT
+- NFTs tied to philosophical identity
+- Cannot create unlimited miners
 
-**Advantages:**
-- Accessible to non-technical users
-- Low power consumption (~5W)
-- Distributed physical infrastructure
-- Supports network decentralization
+**Gaming Prevention:**
+- Logarithmic rewards discourage trivial problems
+- Frame difficulty verified on-chain
+- Trajectory stored on IPFS for audit
 
-### 10.3 Economic Model
+### 8.3 Operational Security
 
-**Token Distribution:**
-- Mining Rewards: 60% (proof-of-coherence)
-- Liquidity: 20% (DEX pools)
-- Development: 10% (team, infrastructure)
-- Community: 10% (grants, partnerships)
+**Key Management:**
+- Operator private keys control rewards
+- No protocol-level key custody
+- Hardware wallets recommended
 
-**Frame Reward Structure:**
-- Base pool: 550 INAI per frame
-- Distributed across 100 submissions
-- Diminishing rewards (early advantage)
-- Golden ticket: 10% rake, random trigger
-
-**Gas Optimization:**
-- Configurable mining intervals (15/30/60 min)
-- Batch submissions (future)
-- Layer 3 migration planned
+**Smart Contract Security:**
+- Standard OpenZeppelin components
+- Upgradeable proxy pattern
+- Multi-sig treasury control
 
 ---
 
-## 11. Roadmap: Near to Far Horizon
+## 9. Governance
 
-### 11.1 Phase 1: Mainnet Stabilization (Q4 2025 - Q1 2026)
+### 9.1 Current: Centralized Development
 
-**Technical:**
-- Smart contract optimizations
-- Gas cost reductions
-- Dashboard improvements
-- Monitoring and analytics
+During bootstrap phase:
+- Core team makes protocol decisions
+- Community feedback via Discord
+- Transparent development on GitHub
 
-**Community:**
-- Public GitHub release
-- Developer documentation
-- Mining tutorials
-- Discord launch
+### 9.2 Future: Decentralized Governance
 
-**Economics:**
-- Uniswap liquidity pools
-- Exchange listings
-- Token distribution events
-- Community grants program
+Planned transition:
+- Token-weighted voting
+- Proposal system for upgrades
+- Parameter adjustment (reward scaling, etc.)
+- Treasury allocation
 
-### 11.2 Phase 2: Scaling (Q2-Q3 2026)
+### 9.3 Governance Scope
 
-**Layer 3 Development:**
-- Custom INAI chain specification
-- Optimistic proof verification
-- ZK proof compression
-- Cross-chain bridges
+What governance controls:
+- Protocol parameters
+- Treasury spending
+- Frame marketplace rules
+- Upgrade approvals
 
-**Frame Evolution:**
-- Multi-variable problems (beyond Boolean)
-- Dynamic difficulty adjustment
-- User-generated frames
-- Academic challenge sets
-
-**Decentralization:**
-- Distributed frame generation
-- Submitter node network
-- DAO governance formation
-- Community proposals
-
-### 11.3 Phase 3: Integration (Q4 2026 - 2027)
-
-**FVI Implementation:**
-- 3D memory lattice operational
-- Volumetric indexing live
-- Geometric visualization tools
-- RAM-layer integration
-
-**PRISM Connection:**
-- Photonic computing experiments
-- LED-lens-camera arrays
-- Real-world perception input
-- Analog-to-logical bridges
-
-**Solinai Expansion:**
-- Sol & I game full release
-- Multiple expression modalities
-- Community-created interfaces
-- AI-human collaboration tools
-
-### 11.4 Phase 4: Ecosystem (2028+)
-
-**Research Partnerships:**
-- Academic collaborations
-- Cognitive science studies
-- AI safety research
-- Philosophical investigations
-
-**Applications:**
-- Logical verification services
-- Constraint satisfaction as-a-service
-- Educational tools
-- Research platforms
-
-**Philosophical Goals:**
-- Demonstrate intelligence from coherence
-- Establish new AI paradigm
-- Influence alignment approaches
-- Expand understanding of mind
+What governance cannot change:
+- Core entropy mathematics
+- Verification logic
+- Historical proofs
 
 ---
 
-## 12. Related Work & Distinctions
+## 10. Roadmap
+
+### Phase 1: Foundation (Complete)
+- ✅ Core protocol design
+- ✅ Smart contract deployment
+- ✅ 60 philosophical miners
+- ✅ Base L2 integration
+- ✅ Raspberry Pi hardware
+
+### Phase 2: Growth (Current)
+- 🔄 Public documentation
+- 🔄 Community building
+- 🔄 Research dataset collection
+- 🔄 Performance optimization
+- 🔄 Grant applications
+
+### Phase 3: Scale (2026)
+- ⏳ Custom L3 chain
+- ⏳ Dynamic frame generation
+- ⏳ FVI memory integration
+- ⏳ Cross-miner coordination
+- ⏳ Advanced governance
+
+### Phase 4: Integration (2027+)
+- ⏳ PRISM perception layer
+- ⏳ Solinai expression layer
+- ⏳ Full Fritzian framework
+- ⏳ External application APIs
+
+---
+
+## 11. Research Directions
+
+### 11.1 Comparative Philosophy
+
+**Research Questions:**
+- Which philosophical traditions solve which problem types best?
+- Do ethical frameworks converge on similar solutions?
+- Can we measure "philosophical distance" between approaches?
+
+**Methodology:**
+- Controlled experiments with identical frames
+- Statistical comparison across 60 miners
+- Correlation with problem characteristics
+
+### 11.2 Emergence Studies
+
+**Research Questions:**
+- Does collective behavior emerge from individual miners?
+- Can we detect "consensus" without explicit coordination?
+- What patterns emerge from diversity?
+
+### 11.3 Complexity Analysis
+
+**Research Questions:**
+- How does solution difficulty scale with constraints?
+- Are there phase transitions in solvability?
+- Can we predict miner success from frame structure?
+
+---
+
+## 12. Comparison with Existing Systems
 
 ### 12.1 vs. Proof-of-Work (Bitcoin)
 
 **Bitcoin:**
-- Work = hash computation (meaningless)
-- Security through computational waste
-- Mining doesn't produce useful output
+- Arbitrary computation (hash puzzles)
+- Energy as security (waste)
+- No semantic content
+- Winner-take-all
 
 **INAI:**
-- Work = logical problem solving (meaningful)
-- Security through verification
-- Mining produces coherence (valuable)
+- Meaningful computation (logic)
+- Energy as intelligence (work)
+- Semantic proofs
+- Distributed rewards
 
 ### 12.2 vs. Proof-of-Stake (Ethereum)
 
-**Ethereum:**
-- Security through capital lock-up
-- Validators chosen by wealth
-- No intrinsic work required
+**Ethereum PoS:**
+- Capital as security
+- Validator rotation
+- Block production focus
+- Consensus on state
 
 **INAI:**
-- Security through logical verification
-- Miners chosen by capability
-- Intrinsic work (reasoning) required
+- Logic as security
+- Miner specialization
+- Proof production focus
+- Consensus on coherence
 
-### 12.3 vs. Traditional AI
+### 12.3 vs. Neural Networks
 
 **Neural Networks:**
 - Learn from external data
@@ -802,15 +717,15 @@ This is not just a whitepaper but an invitation to participate in a new kind of 
 
 ### Implementation
 
-- GitHub: https://github.com/inai-project/inai-protocol
+- GitHub: https://github.com/otfdp/inai-protocol
 - Deployed Contracts: [See addresses.json](../contracts/addresses.json)
 - Live System: https://councilofinai.com
 
 ### Community
 
-- Discord: https://discord.gg/inai
+- Discord: https://discord.gg/uc8Z9B7Xzj
 - Twitter: @CouncilOfINAI
-- Email: research@inai.network
+- Email: dev@councilofinai.com
 
 ---
 
@@ -844,7 +759,7 @@ This is not just a whitepaper but an invitation to participate in a new kind of 
 |--------|---------|
 | F | Logic frame (V, C) |
 | V | Set of Boolean variables |
-| C | Set of constraint gates |
+| C | Set of constraints |
 | x | Variable assignment (state) |
 | E_F(x) | Entropy of state x in frame F |
 | ΔE_F | Entropy reduction (E(x₀) - E(x₁)) |
@@ -859,14 +774,14 @@ This is not just a whitepaper but an invitation to participate in a new kind of 
 
 **Base Mainnet (Chain ID: 8453)**
 
-```
-INAIToken:            0x8Bc5B809Ed6AafA051da1bE5d1390DC27faa37Ca
-MinerRegistry:        0xDbC6FEDf997440741DE2ddabBc69e2310e070757
-ProofLedger:          0xC3E28F1A61D4f9AEA3e9796cAc7039c2f2be7f78
-CouncilRewards:       0xFAAb41FF7cD96e30CcAeAfAeCEe8b129b2f48ECB
-MarketplaceRegistry:  0x71C07847E87ACce29ca00baCf830dB7b018f41d2
-CouncilAccess:        0x641703f807e89373d7EdeD2bBf245D1b2F9AF153
-```
+| Contract | Address |
+|----------|---------|
+| INAIToken | `0x8Bc5B809Ed6AafA051da1bE5d1390DC27faa37Ca` |
+| MinerRegistry | `0xDbC6FEDf997440741DE2ddabBc69e2310e070757` |
+| ProofLedger | `0xC3E28F1A61D4f9AEA3e9796cAc7039c2f2be7f78` |
+| CouncilRewards | `0xFAAb41FF7cD96e30CcAeAfAeCEe8b129b2f48ECB` |
+| MarketplaceRegistry | `0x71C07847E87ACce29ca00baCf830dB7b018f41d2` |
+| CouncilAccess | `0x641703f807e89373d7EdeD2bBf245D1b2F9AF153` |
 
 ---
 
@@ -878,5 +793,5 @@ CouncilAccess:        0x641703f807e89373d7EdeD2bBf245D1b2F9AF153
 
 **Version History:**
 - v1.0 (Nov 2024): Initial conceptual whitepaper
-- v1.1 (Nov 2025): Integrated academic formalism
-- v2.0 (Nov 2025): Production implementation documentation
+- v1.1 (Jun 2025): Integrated academic formalism
+- v2.0 (Dec 2025): Production implementation documentation

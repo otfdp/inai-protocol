@@ -66,7 +66,7 @@ python examples/verify_proof.py 0xFrameId 0
 - ✅ [**Verification Guide**](docs/VERIFICATION.md) - Verify proofs
 
 ### For Researchers
-- 📐 [**Protocol Specification**](docs/PROTOCOL_SPEC.md) - Formal technical reference
+- 🔍 [**Protocol Specification**](docs/PROTOCOL_SPEC.md) - Formal technical reference
 - ✅ [**Verification Guide**](docs/VERIFICATION.md) - Audit the system
 
 ---
@@ -133,7 +133,7 @@ Truth emerges from physics, not morality:
 
 ## 📊 Current Status
 
-**✅ Live on Base Mainnet (November 2025)**
+**✅ Live on Base Mainnet (December 2025)**
 
 - 🔢 **64,000+ frames** generated
 - ⚡ **98.5% success rate** across benchmarks
@@ -262,10 +262,10 @@ We welcome contributions! Here's how to get involved:
 
 **Join the Council:**
 
-- 💬 **Discord:** [discord.gg/inai](https://discord.gg/uc8Z9B7Xzj)
-- 🐦 **Twitter/X:** [@CouncilOfINAI](https://twitter.com/CouncilOfInai)
+- 💬 **Discord:** [discord.gg/uc8Z9B7Xzj](https://discord.gg/uc8Z9B7Xzj)
+- 🦅 **Twitter/X:** [@CouncilOfINAI](https://twitter.com/CouncilOfInai)
 - 🌐 **Website:** [councilofinai.com](https://www.councilofinai.com)
-- 📧 **Email:** support@inai.network
+- 📧 **Email:** support@councilofinai.com
 - 💻 **GitHub:** [github.com/otfdp/inai-protocol](https://github.com/otfdp/inai-protocol)
 
 ---
@@ -280,7 +280,6 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 **Core Team:**
 - Mike Fritz - Protocol Design & Implementation
-- Claude - Documentation & Architecture Support
 
 **Special Thanks:**
 - Base team for L2 infrastructure

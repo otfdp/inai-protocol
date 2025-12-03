@@ -37,21 +37,24 @@ python simple_miner.py --seed 42
 
 **Example output:**
 ```
-Using test frame (3 variables, 2 constraints)
-Frame ID: test_frame_3v_2c
-Variables: 3
-Constraints: 2
+Using test frame (8 variables, 9 constraints)
+Frame ID: test_frame_8v_9c
+Variables: 8
+Constraints: 9
 
-Initial entropy: 0.5000
-Initial state: {'v0': 1, 'v1': 0, 'v2': None}
+Initial entropy: 0.4444
+Initial state: {'v0': 0, 'v1': 1, 'v2': 0, ...}
 
-Step 1: entropy = 0.0000
+Step 1: flipped v3, entropy = 0.3333
+Step 2: flipped v5, entropy = 0.2222
+Step 3: flipped v0, entropy = 0.1111
+Step 4: flipped v7, entropy = 0.0000
 
 ==================================================
 Final entropy: 0.0000
-Delta E: 0.5000
-Steps: 1
-Final state: {'v0': 1, 'v1': 0, 'v2': 0}
+Delta E: 0.4444
+Steps: 4
+Final state: {'v0': 1, 'v1': 1, 'v2': 0, ...}
 ==================================================
 
 ✅ Success! Entropy reduced.
@@ -124,12 +127,9 @@ Proof Index: 0
 ============================================================
 STEP 1: Verify Trajectory Structure
 ============================================================
-✅ Has field: state0
-✅ Has field: state1
-✅ Has field: deltaE
 ✅ Has field: steps
-✅ Has field: history
-✅ History has 23 steps
+✅ Steps is array with 23 entries
+✅ Each step has: step, state, entropy, flipped
 
 📉 Checking entropy monotonicity...
 ✅ Entropy decreased monotonically
@@ -147,26 +147,73 @@ All examples use frames in this format:
 
 ```json
 {
-  "id": "frame_identifier",
-  "vars": ["v0", "v1", "v2"],
-  "gates": [
+  "id": "frame_100v25c_abc123",
+  "variables": ["v0", "v1", "v2", "v3"],
+  "constraints": [
     {
-      "type": "AND",
-      "inA": "v0",
-      "inB": "v1",
-      "out": "v2"
+      "id": "c0",
+      "type": "and",
+      "inputs": ["v0", "v1"],
+      "expected": true
     },
     {
-      "type": "OR",
-      "inA": "v0",
-      "inB": "v1",
-      "out": "v2"
+      "id": "c1",
+      "type": "implies",
+      "inputs": ["v2", "v3"],
+      "expected": true
+    }
+  ],
+  "initial_state": {
+    "v0": 0,
+    "v1": 1,
+    "v2": 0,
+    "v3": 1
+  }
+}
+```
+
+**Constraint types:**
+
+| Type | Arity | Logic |
+|------|-------|-------|
+| must_true | 1 | A = 1 |
+| must_false | 1 | A = 0 |
+| and | 2 | A ∧ B |
+| or | 2 | A ∨ B |
+| xor | 2 | A ⊕ B |
+| nand | 2 | ¬(A ∧ B) |
+| nor | 2 | ¬(A ∨ B) |
+| implies | 2 | A → B |
+| equivalence | 2 | A ↔ B |
+
+---
+
+## Trajectory Format
+
+Trajectories are stored on IPFS:
+
+```json
+{
+  "frame_id": "frame_100v25c_abc123",
+  "miner": "Eternalism",
+  "steps": [
+    {
+      "step": 0,
+      "state": {"v0": 0, "v1": 1, "v2": 0, "v3": 1},
+      "entropy": 0.4444,
+      "flipped": null,
+      "action": "random_init"
+    },
+    {
+      "step": 1,
+      "state": {"v0": 1, "v1": 1, "v2": 0, "v3": 1},
+      "entropy": 0.3333,
+      "flipped": "v0",
+      "action": "flip"
     }
   ]
 }
 ```
-
-**Gate types:** `NOT`, `AND`, `OR`, `XOR`
 
 ---
 
@@ -192,7 +239,7 @@ curl https://mainnet.base.org -X POST -H "Content-Type: application/json" --data
 
 Ensure artifacts are present:
 ```bash
-ls contracts/artifacts/contracts/
+ls contracts/artifacts/
 ```
 
 ---

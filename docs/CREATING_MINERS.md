@@ -6,14 +6,14 @@ Complete guide for building your own INAI miner with unique coherence-seeking st
 
 ## Overview
 
-INAI miners are autonomous agents that solve Boolean constraint satisfaction problems by reducing logical entropy. Each miner can implement a unique strategy based on any coherence-seeking principle.
+INAI miners are autonomous agents that solve Boolean constraint satisfaction problems by reducing logical entropy. Each miner implements a unique strategy based on a coherence-seeking principle—typically grounded in a philosophical tradition.
 
 **What you'll learn:**
 - Miner architecture and requirements
-- Implementing the base interface
+- Implementing the CoherenceMeasure interface
 - Constraint solving strategies
-- Testing and optimization
-- Deployment best practices
+- Trajectory tracking for verification
+- Testing and deployment
 
 ---
 
@@ -30,9 +30,9 @@ INAI miners are autonomous agents that solve Boolean constraint satisfaction pro
 │  │  Fetch Frame  │──▶│ Solve Frame  │  │
 │  └───────────────┘   └──────┬───────┘  │
 │                              │          │
-│  ┌───────────────┐           │          │
-│  │ Submit Proof  │◀──────────┘          │
-│  └───────┬───────┘                      │
+│  ┌───────────────┐   ┌──────▼───────┐  │
+│  │ Submit Proof  │◀──│  Trajectory  │  │
+│  └───────┬───────┘   └──────────────┘  │
 │          │                              │
 └──────────┼──────────────────────────────┘
            │
@@ -47,131 +47,149 @@ INAI miners are autonomous agents that solve Boolean constraint satisfaction pro
 
 1. **Frame Fetching:** Get constraint problems from marketplace
 2. **Solving:** Reduce entropy through variable assignments
-3. **Trajectory Recording:** Track solution path
-4. **Proof Submission:** Upload trajectory + submit on-chain
+3. **Trajectory Recording:** Track every step of solution path
+4. **Proof Submission:** Upload trajectory to IPFS + submit on-chain
+
+---
+
+## Frame Structure
+
+Frames are Boolean constraint satisfaction problems:
+
+```json
+{
+  "id": "frame_100v25c_abc123",
+  "variables": ["v0", "v1", "v2", "v3", ...],
+  "constraints": [
+    {
+      "id": "c0",
+      "type": "and",
+      "inputs": ["v0", "v1"],
+      "expected": true
+    },
+    {
+      "id": "c1",
+      "type": "implies",
+      "inputs": ["v2", "v3"],
+      "expected": true
+    }
+  ],
+  "initial_state": {"v0": 0, "v1": 1, "v2": 0, ...},
+  "metadata": {
+    "num_variables": 100,
+    "num_constraints": 25,
+    "initial_entropy": 0.84
+  }
+}
+```
+
+### Constraint Types
+
+| Type | Arity | Logic | Description |
+|------|-------|-------|-------------|
+| `must_true` | 1 | A = 1 | Variable must be true |
+| `must_false` | 1 | A = 0 | Variable must be false |
+| `and` | 2 | A ∧ B | Both true |
+| `or` | 2 | A ∨ B | At least one true |
+| `xor` | 2 | A ⊕ B | Exactly one true |
+| `nand` | 2 | ¬(A ∧ B) | Not both true |
+| `nor` | 2 | ¬(A ∨ B) | Neither true |
+| `implies` | 2 | A → B | If A then B |
+| `equivalence` | 2 | A ↔ B | Both same value |
+
+The `expected` field determines whether the constraint result should be `true` or `false`.
 
 ---
 
 ## Base Framework
 
-### CoherenceMeasure Interface
+### CoherenceMeasure Base Class
 
-All miners implement the `CoherenceMeasure` base class:
+All miners inherit from `CoherenceMeasure`:
 
 ```python
-from abc import ABC, abstractmethod
-from typing import Dict, List, Optional, Any
+from miners.base import CoherenceMeasure
+import random
+from typing import Dict, List, Any
 
-class CoherenceMeasure(ABC):
+class MyMiner(CoherenceMeasure):
     """
-    Base class for all INAI miners.
-    
-    Implement evaluate(), step(), and solve() to create a custom miner.
+    Custom miner implementing a unique solving strategy.
     """
     
-    def __init__(self, frame: Dict[str, Any]):
-        """
-        Initialize miner with a frame.
-        
-        Args:
-            frame: Dictionary containing:
-                - id: Frame identifier
-                - vars: List of variable names
-                - gates: List of gate constraints
-        """
-        self.frame = frame
-        self.vars = frame['vars']
-        self.gates = frame['gates']
-        self.state = self._init_state()
-        self.trajectory = []
+    def __init__(self):
+        super().__init__()
+        self.name = "My Custom Miner"
+        self.principle = "my_philosophy"
+        self.tier = 1  # Optional categorization
     
-    @abstractmethod
-    def evaluate(self, state: Dict[str, Optional[int]]) -> float:
+    def measure_coherence(self, state: Dict[str, int], frame) -> float:
         """
-        Evaluate entropy of a state.
+        Calculate entropy of a state.
         
         Args:
-            state: Variable assignments {var_name: 0|1|None}
+            state: Variable assignments {var_name: 0|1}
+            frame: Frame object with .constraints
         
         Returns:
             Entropy value in [0, 1]
-            - 0 = perfect coherence
-            - 1 = maximum disorder
+            - 0 = perfect coherence (all constraints satisfied)
+            - 1 = maximum disorder (no constraints satisfied)
         """
-        pass
+        violations = self.count_unsatisfied(state, frame.constraints)
+        return violations / len(frame.constraints) if frame.constraints else 0
     
-    @abstractmethod
-    def step(self, state: Dict[str, Optional[int]]) -> Dict[str, Optional[int]]:
+    def solve(self, frame) -> Dict[str, int]:
         """
-        Take one optimization step.
+        Main solving method. Must return final state.
         
         Args:
-            state: Current variable assignments
+            frame: Frame object with .variables and .constraints
         
         Returns:
-            New state after one step
+            Final state dict mapping variables to 0 or 1
         """
-        pass
-    
-    def solve(self, max_iters: int = 200, eps: float = 1e-3) -> Dict[str, Any]:
-        """
-        Main solving loop.
+        # 1. Initialize trajectory tracking
+        self._start_trajectory(frame)
         
-        Args:
-            max_iters: Maximum iterations
-            eps: Stop if entropy < eps
+        # 2. Create initial state
+        state = self.random_initialization(frame)
         
-        Returns:
-            Solution dictionary with:
-                - state0_entropy: Initial entropy
-                - state1_entropy: Final entropy
-                - deltaE: Entropy reduction
-                - trajectory: Step-by-step path
-                - iters: Iterations taken
-        """
-        e0 = self.evaluate(self.state)
-        self.trajectory = [{'step': 0, 'entropy': e0, 'state': dict(self.state)}]
-        
-        for i in range(max_iters):
-            # Take step
-            new_state = self.step(self.state)
-            e_new = self.evaluate(new_state)
+        # 3. Your solving logic here
+        step = 0
+        for iteration in range(200):
+            # ... your algorithm ...
             
-            # Record
-            self.trajectory.append({
-                'step': i + 1,
-                'entropy': e_new,
-                'state': dict(new_state)
-            })
-            
-            # Update if improved
-            if e_new < self.evaluate(self.state):
-                self.state = new_state
-            
-            # Stop if converged
-            if e_new < eps:
-                break
+            # 4. Log each improvement
+            if improved:
+                step += 1
+                self.log_iteration(step, state, flipped_var=var)
         
-        e1 = self.evaluate(self.state)
-        
-        return {
-            'state0_entropy': e0,
-            'state1_entropy': e1,
-            'deltaE': e0 - e1,
-            'trajectory': self.trajectory,
-            'iters': len(self.trajectory) - 1
-        }
-    
-    def _init_state(self) -> Dict[str, Optional[int]]:
-        """Initialize random state with some undefined variables."""
-        import random
-        state = {}
-        for v in self.vars:
-            if random.random() < 0.33:
-                state[v] = None
-            else:
-                state[v] = random.randint(0, 1)
+        # 5. Return final state
         return state
+```
+
+### Inherited Helper Methods
+
+The base class provides these utilities:
+
+```python
+# Count unsatisfied constraints
+violations = self.count_unsatisfied(state, frame.constraints)
+
+# Random initial state
+state = self.random_initialization(frame)
+
+# Flip a variable (returns new state, doesn't modify original)
+new_state = self.flip(state, var_name)
+
+# Check single constraint
+is_satisfied = constraint.satisfied(state)
+
+# Trajectory tracking
+self._start_trajectory(frame)
+self.log_iteration(step, state, flipped_var=var)
+trajectory = self.get_trajectory()
 ```
 
 ---
@@ -181,110 +199,54 @@ class CoherenceMeasure(ABC):
 **Philosophy:** Always take the most promising step (steepest descent).
 
 ```python
+from miners.base import CoherenceMeasure
 import random
-from typing import Dict, Optional
 
 class GreedyMiner(CoherenceMeasure):
     """
     Greedy entropy reduction miner.
     
-    Strategy:
-    - Try flipping each variable
-    - Keep the change that reduces entropy most
-    - Repeat until no improvement
+    Strategy: Try flipping each variable, keep the best improvement.
     """
     
-    def evaluate(self, state: Dict[str, Optional[int]]) -> float:
-        """Calculate entropy as fraction of unsatisfied constraints."""
-        total = len(self.gates)
-        if total == 0:
-            return 0.0
-        
-        satisfied = 0
-        for gate in self.gates:
-            if self._gate_satisfied(gate, state):
-                satisfied += 1
-        
-        return 1.0 - (satisfied / total)
+    def __init__(self):
+        super().__init__()
+        self.name = "Greedy Optimizer"
+        self.principle = "steepest_descent"
     
-    def step(self, state: Dict[str, Optional[int]]) -> Dict[str, Optional[int]]:
-        """Try all variable flips, keep best."""
-        best_state = dict(state)
-        best_entropy = self.evaluate(state)
+    def measure_coherence(self, state, frame):
+        violations = self.count_unsatisfied(state, frame.constraints)
+        return violations / len(frame.constraints) if frame.constraints else 0
+    
+    def solve(self, frame):
+        """Greedy best-first search."""
+        self._start_trajectory(frame)
         
-        for var in self.vars:
-            # Try flipping this variable
-            trial = dict(state)
-            trial[var] = self._flip(trial[var])
+        state = self.random_initialization(frame)
+        step = 0
+        
+        for iteration in range(200):
+            best_var = None
+            best_entropy = self.measure_coherence(state, frame)
             
-            e_trial = self.evaluate(trial)
+            # Try all variables, find best flip
+            for var in frame.variables:
+                trial = self.flip(state, var)
+                trial_entropy = self.measure_coherence(trial, frame)
+                
+                if trial_entropy < best_entropy:
+                    best_entropy = trial_entropy
+                    best_var = var
             
-            # Keep if better
-            if e_trial < best_entropy:
-                best_state = trial
-                best_entropy = e_trial
+            # Apply best flip if found
+            if best_var:
+                state = self.flip(state, best_var)
+                step += 1
+                self.log_iteration(step, state, flipped_var=best_var)
+            else:
+                break  # No improvement possible
         
-        return best_state
-    
-    def _gate_satisfied(self, gate: Dict, state: Dict[str, Optional[int]]) -> bool:
-        """Check if a gate constraint is satisfied."""
-        a = state.get(gate['inA'])
-        b = state.get(gate.get('inB')) if 'inB' in gate else None
-        out = state.get(gate['out'])
-        
-        # Skip if any input/output is undefined
-        if a is None or out is None:
-            return False
-        
-        if gate['type'] == 'NOT':
-            expected = 1 - a
-        elif gate['type'] == 'AND':
-            if b is None:
-                return False
-            expected = a & b
-        elif gate['type'] == 'OR':
-            if b is None:
-                return False
-            expected = a | b
-        elif gate['type'] == 'XOR':
-            if b is None:
-                return False
-            expected = a ^ b
-        else:
-            return False
-        
-        return out == expected
-    
-    def _flip(self, bit: Optional[int]) -> int:
-        """Flip a bit (or make defined if None)."""
-        if bit is None:
-            return random.randint(0, 1)
-        return 1 - bit
-```
-
-### Usage
-
-```python
-# Load frame
-frame = {
-    'id': 'test_frame',
-    'vars': ['v0', 'v1', 'v2'],
-    'gates': [
-        {'type': 'AND', 'inA': 'v0', 'inB': 'v1', 'out': 'v2'},
-        {'type': 'OR', 'inA': 'v0', 'inB': 'v1', 'out': 'v2'}
-    ]
-}
-
-# Create miner
-miner = GreedyMiner(frame)
-
-# Solve
-result = miner.solve(max_iters=100)
-
-print(f"Initial entropy: {result['state0_entropy']:.3f}")
-print(f"Final entropy: {result['state1_entropy']:.3f}")
-print(f"Reduction: {result['deltaE']:.3f}")
-print(f"Iterations: {result['iters']}")
+        return state
 ```
 
 ---
@@ -294,6 +256,7 @@ print(f"Iterations: {result['iters']}")
 **Philosophy:** Accept bad moves sometimes to escape local minima.
 
 ```python
+from miners.base import CoherenceMeasure
 import random
 import math
 
@@ -301,458 +264,427 @@ class AnnealingMiner(CoherenceMeasure):
     """
     Simulated annealing miner.
     
-    Strategy:
-    - Accept improvements always
-    - Accept worse states with decreasing probability
-    - "Temperature" decreases over time
+    Strategy: Accept worse states with decreasing probability.
     """
     
-    def __init__(self, frame, temp_start=1.0, temp_end=0.01, cooling_rate=0.95):
-        super().__init__(frame)
-        self.temp_start = temp_start
-        self.temp_end = temp_end
-        self.cooling_rate = cooling_rate
-        self.temperature = temp_start
+    def __init__(self):
+        super().__init__()
+        self.name = "Simulated Annealing"
+        self.principle = "thermal_exploration"
+        self.initial_temp = 1.0
+        self.cooling_rate = 0.995
     
-    def evaluate(self, state):
-        """Same as GreedyMiner."""
-        total = len(self.gates)
-        if total == 0:
-            return 0.0
+    def measure_coherence(self, state, frame):
+        violations = self.count_unsatisfied(state, frame.constraints)
+        return violations / len(frame.constraints) if frame.constraints else 0
+    
+    def solve(self, frame):
+        """Annealing with exponential cooling."""
+        self._start_trajectory(frame)
         
-        satisfied = sum(1 for g in self.gates if self._gate_satisfied(g, state))
-        return 1.0 - (satisfied / total)
-    
-    def step(self, state):
-        """Random mutation with probabilistic acceptance."""
-        # Pick random variable to flip
-        var = random.choice(self.vars)
-        trial = dict(state)
-        trial[var] = self._flip(trial[var])
+        state = self.random_initialization(frame)
+        current_entropy = self.measure_coherence(state, frame)
+        temperature = self.initial_temp
+        step = 0
         
-        # Calculate energy change
-        e_current = self.evaluate(state)
-        e_trial = self.evaluate(trial)
-        delta_e = e_trial - e_current
-        
-        # Accept if better, or with probability exp(-ΔE/T)
-        if delta_e < 0:
-            # Improvement - accept
-            self.temperature *= self.cooling_rate
-            return trial
-        elif random.random() < math.exp(-delta_e / self.temperature):
-            # Worse but accept anyway (exploration)
-            self.temperature *= self.cooling_rate
-            return trial
-        else:
-            # Reject
-            self.temperature *= self.cooling_rate
-            return state
-    
-    def _gate_satisfied(self, gate, state):
-        # Same implementation as GreedyMiner
-        pass
-    
-    def _flip(self, bit):
-        # Same implementation as GreedyMiner
-        pass
-```
-
----
-
-## Example Miner #3: Constraint Propagation
-
-**Philosophy:** Use logical inference to propagate constraints.
-
-```python
-class PropagationMiner(CoherenceMeasure):
-    """
-    Constraint propagation miner.
-    
-    Strategy:
-    - Find variables forced by constraints
-    - Propagate assignments through gates
-    - Fill remaining with greedy search
-    """
-    
-    def evaluate(self, state):
-        # Standard entropy calculation
-        pass
-    
-    def step(self, state):
-        """Propagate constraints once, then greedy step."""
-        # Phase 1: Constraint propagation
-        propagated = self._propagate(state)
-        
-        # Phase 2: Greedy fill undefined variables
-        if None in propagated.values():
-            return self._greedy_fill(propagated)
-        
-        return propagated
-    
-    def _propagate(self, state):
-        """Forward/backward constraint propagation."""
-        new_state = dict(state)
-        changed = True
-        
-        while changed:
-            changed = False
+        for iteration in range(500):
+            # Pick random variable to flip
+            var = random.choice(frame.variables)
+            trial = self.flip(state, var)
+            trial_entropy = self.measure_coherence(trial, frame)
             
-            for gate in self.gates:
-                # Try forward propagation
-                if self._can_forward(gate, new_state):
-                    out = self._compute_output(gate, new_state)
-                    if new_state[gate['out']] != out:
-                        new_state[gate['out']] = out
-                        changed = True
-                
-                # Try backward propagation
-                if self._can_backward(gate, new_state):
-                    inputs = self._infer_inputs(gate, new_state)
-                    for var, val in inputs.items():
-                        if new_state[var] != val:
-                            new_state[var] = val
-                            changed = True
-        
-        return new_state
-    
-    def _can_forward(self, gate, state):
-        """Can we compute output from inputs?"""
-        a = state.get(gate['inA'])
-        if a is None:
-            return False
-        
-        if 'inB' in gate:
-            b = state.get(gate['inB'])
-            if b is None:
-                return False
-        
-        return True
-    
-    def _compute_output(self, gate, state):
-        """Calculate gate output."""
-        a = state[gate['inA']]
-        
-        if gate['type'] == 'NOT':
-            return 1 - a
-        
-        b = state[gate['inB']]
-        
-        if gate['type'] == 'AND':
-            return a & b
-        elif gate['type'] == 'OR':
-            return a | b
-        elif gate['type'] == 'XOR':
-            return a ^ b
-    
-    def _greedy_fill(self, state):
-        """Fill undefined variables greedily."""
-        # Pick first undefined variable
-        for var in self.vars:
-            if state[var] is None:
-                # Try both values, keep better
-                trial0 = dict(state)
-                trial0[var] = 0
-                
-                trial1 = dict(state)
-                trial1[var] = 1
-                
-                e0 = self.evaluate(trial0)
-                e1 = self.evaluate(trial1)
-                
-                return trial0 if e0 < e1 else trial1
+            # Calculate acceptance probability
+            delta = trial_entropy - current_entropy
+            
+            if delta < 0:
+                # Always accept improvements
+                accept = True
+            else:
+                # Sometimes accept worse states
+                prob = math.exp(-delta / temperature) if temperature > 0 else 0
+                accept = random.random() < prob
+            
+            if accept:
+                state = trial
+                current_entropy = trial_entropy
+                step += 1
+                self.log_iteration(step, state, flipped_var=var)
+            
+            # Cool down
+            temperature *= self.cooling_rate
+            
+            # Stop if frozen and no improvement
+            if temperature < 0.001 and delta >= 0:
+                break
         
         return state
 ```
 
 ---
 
-## Advanced Strategies
+## Example Miner #3: WalkSAT Style
 
-### Hybrid Approaches
-
-Combine multiple strategies:
+**Philosophy:** Focus on unsatisfied constraints, random restarts.
 
 ```python
-class HybridMiner(CoherenceMeasure):
-    """
-    Multi-phase mining strategy.
-    
-    Phases:
-    1. Constraint propagation (fast inference)
-    2. Simulated annealing (exploration)
-    3. Greedy refinement (exploitation)
-    """
-    
-    def solve(self, max_iters=200, eps=1e-3):
-        # Phase 1: Propagation (30% of iterations)
-        propagation = PropagationMiner(self.frame)
-        result1 = propagation.solve(max_iters=int(max_iters * 0.3))
-        self.state = propagation.state
-        
-        # Phase 2: Annealing (50% of iterations)
-        annealing = AnnealingMiner(self.frame)
-        annealing.state = self.state
-        result2 = annealing.solve(max_iters=int(max_iters * 0.5))
-        self.state = annealing.state
-        
-        # Phase 3: Greedy (20% of iterations)
-        greedy = GreedyMiner(self.frame)
-        greedy.state = self.state
-        result3 = greedy.solve(max_iters=int(max_iters * 0.2))
-        
-        return result3
-```
+from miners.base import CoherenceMeasure
+import random
 
-### Population-Based
-
-Use multiple agents:
-
-```python
-class PopulationMiner(CoherenceMeasure):
+class WalkSATMiner(CoherenceMeasure):
     """
-    Genetic algorithm approach.
+    WalkSAT-inspired local search.
     
-    Maintains population of states, evolves best ones.
+    Strategy: Pick unsatisfied constraint, flip one of its variables.
     """
     
-    def __init__(self, frame, population_size=10):
-        super().__init__(frame)
-        self.population = [self._init_state() for _ in range(population_size)]
+    def __init__(self):
+        super().__init__()
+        self.name = "WalkSAT"
+        self.principle = "constraint_focused"
+        self.noise = 0.3  # Random walk probability
     
-    def step(self, state):
-        """Evolve population one generation."""
-        # Evaluate all states
-        scores = [(s, self.evaluate(s)) for s in self.population]
-        scores.sort(key=lambda x: x[1])
+    def measure_coherence(self, state, frame):
+        violations = self.count_unsatisfied(state, frame.constraints)
+        return violations / len(frame.constraints) if frame.constraints else 0
+    
+    def solve(self, frame):
+        """Constraint-focused local search."""
+        self._start_trajectory(frame)
         
-        # Keep top 50%
-        survivors = [s for s, e in scores[:len(scores)//2]]
+        state = self.random_initialization(frame)
+        step = 0
         
-        # Create offspring via crossover + mutation
-        offspring = []
-        for _ in range(len(self.population) - len(survivors)):
-            parent1 = random.choice(survivors)
-            parent2 = random.choice(survivors)
-            child = self._crossover(parent1, parent2)
-            child = self._mutate(child)
-            offspring.append(child)
+        for iteration in range(300):
+            # Find unsatisfied constraints
+            unsatisfied = [c for c in frame.constraints if not c.satisfied(state)]
+            
+            if not unsatisfied:
+                break  # All satisfied!
+            
+            # Pick random unsatisfied constraint
+            constraint = random.choice(unsatisfied)
+            
+            if random.random() < self.noise:
+                # Random walk: flip random variable in constraint
+                var = random.choice(constraint.variables)
+            else:
+                # Greedy: flip variable that helps most
+                best_var = None
+                best_score = float('inf')
+                
+                for var in constraint.variables:
+                    trial = self.flip(state, var)
+                    score = self.count_unsatisfied(trial, frame.constraints)
+                    if score < best_score:
+                        best_score = score
+                        best_var = var
+                
+                var = best_var or random.choice(constraint.variables)
+            
+            state = self.flip(state, var)
+            step += 1
+            self.log_iteration(step, state, flipped_var=var)
         
-        self.population = survivors + offspring
-        
-        # Return best state
-        return scores[0][0]
+        return state
 ```
 
 ---
 
 ## Philosophical Miners
 
-### Designing Philosophy-Driven Strategies
+The 60 Council miners each embody a distinct philosophical tradition. Here's how philosophy maps to algorithm:
 
-**Care Ethics Approach:**
+### Care Ethics
 ```python
 class CareEthicsMiner(CoherenceMeasure):
     """
     Prioritizes maintaining existing satisfied constraints.
-    
-    Philosophy: Relationships matter - don't break what's working.
+    Philosophy: Relationships matter—don't break what's working.
     """
     
-    def step(self, state):
-        # Calculate "care weight" for each constraint
-        weights = self._calculate_care_weights(state)
+    def solve(self, frame):
+        self._start_trajectory(frame)
+        state = self.random_initialization(frame)
+        step = 0
         
-        # Only modify variables that don't break important constraints
-        return self._careful_update(state, weights)
+        for iteration in range(200):
+            # Find satisfied constraints (relationships to protect)
+            satisfied = [c for c in frame.constraints if c.satisfied(state)]
+            
+            # Only consider flips that don't break satisfied constraints
+            for var in frame.variables:
+                trial = self.flip(state, var)
+                
+                # Check if we'd break any relationships
+                breaks_relationship = any(
+                    c.satisfied(state) and not c.satisfied(trial)
+                    for c in satisfied
+                )
+                
+                if not breaks_relationship:
+                    if self.measure_coherence(trial, frame) < self.measure_coherence(state, frame):
+                        state = trial
+                        step += 1
+                        self.log_iteration(step, state, flipped_var=var)
+                        break
+        
+        return state
 ```
 
-**Pragmatic Approach:**
+### Thermodynamic Entropy
+```python
+class ThermodynamicMiner(CoherenceMeasure):
+    """
+    Strict entropy descent—never accept increases.
+    Philosophy: Second law of thermodynamics.
+    """
+    
+    def solve(self, frame):
+        self._start_trajectory(frame)
+        state = self.random_initialization(frame)
+        current_entropy = self.measure_coherence(state, frame)
+        step = 0
+        
+        for iteration in range(200):
+            for var in frame.variables:
+                trial = self.flip(state, var)
+                trial_entropy = self.measure_coherence(trial, frame)
+                
+                # ONLY accept strict improvements
+                if trial_entropy < current_entropy:
+                    state = trial
+                    current_entropy = trial_entropy
+                    step += 1
+                    self.log_iteration(step, state, flipped_var=var)
+                    break
+            else:
+                break  # No improvement found
+        
+        return state
+```
+
+### Pragmatic
 ```python
 class PragmaticMiner(CoherenceMeasure):
     """
-    Focuses on practical improvements, ignores theory.
-    
-    Philosophy: What works is what matters.
+    Whatever works—mix strategies opportunistically.
+    Philosophy: Truth is what works in practice.
     """
     
-    def step(self, state):
-        # Try random changes, keep if they work
-        if random.random() < 0.5:
-            return self._random_perturbation(state)
-        else:
-            return self._greedy_step(state)
+    def solve(self, frame):
+        self._start_trajectory(frame)
+        state = self.random_initialization(frame)
+        step = 0
+        
+        for iteration in range(200):
+            if random.random() < 0.7:
+                # Usually: greedy improvement
+                improved = False
+                for var in frame.variables:
+                    trial = self.flip(state, var)
+                    if self.measure_coherence(trial, frame) < self.measure_coherence(state, frame):
+                        state = trial
+                        step += 1
+                        self.log_iteration(step, state, flipped_var=var)
+                        improved = True
+                        break
+                if not improved:
+                    break
+            else:
+                # Sometimes: random exploration
+                var = random.choice(frame.variables)
+                state = self.flip(state, var)
+                step += 1
+                self.log_iteration(step, state, flipped_var=var)
+        
+        return state
 ```
 
-**Holistic Approach:**
+---
+
+## The 60 Miners by Laboratory
+
+| Laboratory | Count | Miners |
+|------------|-------|--------|
+| Consciousness | 5 | HardProblem, Qualia, OtherMinds, IdentityPersistence, FreeWill |
+| Ethics | 10 | CareEthics, Utilitarian, Deontological, VirtueEthics, SocialContract, Communitarian, Democratic, Libertarian, RawlsianJustice, PragmaticGovernance |
+| Genesis | 5 | Epistemic, Evolutionary, Existential, Moral, Thermodynamic |
+| Language | 10 | Meaning, Reference, Truth, Vagueness, ContextDependence, Indexicals, Private, SpeechActs, SemanticExternalism, Translation |
+| Logic | 5 | Paradox, SelfReference, Incompleteness, Halting, Infinity |
+| Metaphysics | 10 | Existence, Identity, Necessity, Possibility, Essence, AbstractObjects, Universals, Relations, Mereology, OntologicalCommitment |
+| Physics | 10 | Causality, Deterministic, Entanglement, FieldTheory, FreeEnergy, SpacetimeCurvature, StrangeAttractors, SuperPosition, ThermodynamicEntropy, WaveParticleDuality |
+| Temporal | 5 | Presentism, Eternalism, GrowingBlock, TemporalParts, TemporalParadox |
+
+---
+
+## Trajectory Tracking
+
+Every miner must track its solution trajectory for verification. The base class handles this:
+
 ```python
-class HolisticMiner(CoherenceMeasure):
-    """
-    Considers system as interconnected whole.
+def solve(self, frame):
+    # 1. Initialize tracking (required!)
+    self._start_trajectory(frame)
     
-    Philosophy: Parts are defined by their relations.
-    """
+    state = self.random_initialization(frame)
+    step = 0
     
-    def step(self, state):
-        # Update variables based on their connectivity
-        connectivity = self._calculate_connectivity()
-        return self._update_by_influence(state, connectivity)
+    for iteration in range(200):
+        # ... your logic ...
+        
+        if made_change:
+            step += 1
+            # 2. Log every state change
+            self.log_iteration(step, state, flipped_var=var_that_changed)
+    
+    return state
 ```
+
+### Trajectory Format
+
+```json
+[
+  {
+    "step": 0,
+    "state": {"v0": 1, "v1": 0, ...},
+    "entropy": 0.84,
+    "flipped": null,
+    "action": "random_init"
+  },
+  {
+    "step": 1,
+    "state": {"v0": 0, "v1": 0, ...},
+    "entropy": 0.72,
+    "flipped": "v0",
+    "action": "flip"
+  }
+]
+```
+
+This trajectory is uploaded to IPFS and its CID submitted on-chain for verification.
 
 ---
 
 ## Testing Your Miner
 
-### Unit Tests
+### Basic Test
 
 ```python
-import unittest
+from miners.base import Frame
 
-class TestMyMiner(unittest.TestCase):
-    def setUp(self):
-        self.frame = {
-            'id': 'test',
-            'vars': ['v0', 'v1', 'v2'],
-            'gates': [
-                {'type': 'AND', 'inA': 'v0', 'inB': 'v1', 'out': 'v2'}
-            ]
-        }
+def test_miner():
+    # Create test frame
+    frame_data = {
+        'id': 'test_frame',
+        'variables': ['v0', 'v1', 'v2'],
+        'constraints': [
+            {'id': 'c0', 'type': 'and', 'inputs': ['v0', 'v1'], 'expected': True},
+            {'id': 'c1', 'type': 'or', 'inputs': ['v1', 'v2'], 'expected': True}
+        ],
+        'initial_state': {'v0': 0, 'v1': 0, 'v2': 0}
+    }
+    frame = Frame(frame_data)
     
-    def test_entropy_calculation(self):
-        miner = MyMiner(self.frame)
-        
-        # Perfect state
-        state = {'v0': 1, 'v1': 1, 'v2': 1}
-        self.assertEqual(miner.evaluate(state), 0.0)
-        
-        # Wrong state
-        state = {'v0': 1, 'v1': 1, 'v2': 0}
-        self.assertGreater(miner.evaluate(state), 0.0)
+    # Create and run miner
+    miner = MyMiner()
+    initial_entropy = miner.measure_coherence(frame.initial_state, frame)
     
-    def test_solving(self):
-        miner = MyMiner(self.frame)
-        result = miner.solve(max_iters=100)
-        
-        # Should reduce entropy
-        self.assertGreater(result['deltaE'], 0)
-        
-        # Should converge
-        self.assertLess(result['state1_entropy'], 0.5)
+    final_state = miner.solve(frame)
+    final_entropy = miner.measure_coherence(final_state, frame)
     
-    def test_trajectory(self):
-        miner = MyMiner(self.frame)
-        result = miner.solve()
-        
-        # Trajectory should show monotonic decrease
-        entropies = [step['entropy'] for step in result['trajectory']]
-        for i in range(1, len(entropies)):
-            self.assertLessEqual(entropies[i], entropies[i-1])
+    print(f"Initial entropy: {initial_entropy:.3f}")
+    print(f"Final entropy: {final_entropy:.3f}")
+    print(f"ΔE: {initial_entropy - final_entropy:.3f}")
+    print(f"Trajectory steps: {len(miner.get_trajectory())}")
+    
+    assert final_entropy <= initial_entropy, "Entropy should not increase!"
+
+test_miner()
 ```
 
-### Benchmark Against Reference
+### Benchmark Against Others
 
 ```python
-def benchmark_miner(MinerClass, num_frames=10):
-    """Compare your miner to greedy baseline."""
+def benchmark(miner_classes, num_frames=10, vars=50, constraints=15):
+    """Compare multiple miners on same frames."""
+    from generate_frames import generate_frame
     
-    baseline_scores = []
-    miner_scores = []
+    results = {cls.__name__: [] for cls in miner_classes}
     
     for i in range(num_frames):
-        frame = generate_random_frame(n_vars=20, constraints_per_var=3)
+        frame = Frame(generate_frame(vars, constraints, 'test', i))
         
-        # Test baseline
-        baseline = GreedyMiner(frame)
-        result_baseline = baseline.solve()
-        baseline_scores.append(result_baseline['deltaE'])
-        
-        # Test your miner
-        miner = MinerClass(frame)
-        result_miner = miner.solve()
-        miner_scores.append(result_miner['deltaE'])
+        for MinerClass in miner_classes:
+            miner = MinerClass()
+            initial_e = miner.measure_coherence(frame.initial_state, frame)
+            final_state = miner.solve(frame)
+            final_e = miner.measure_coherence(final_state, frame)
+            
+            results[MinerClass.__name__].append(initial_e - final_e)
     
-    print(f"Baseline avg ΔE: {sum(baseline_scores) / len(baseline_scores):.3f}")
-    print(f"Your miner avg ΔE: {sum(miner_scores) / len(miner_scores):.3f}")
-    
-    improvement = (sum(miner_scores) - sum(baseline_scores)) / sum(baseline_scores) * 100
-    print(f"Improvement: {improvement:+.1f}%")
-```
-
----
-
-## Performance Optimization
-
-### Caching
-
-```python
-class OptimizedMiner(CoherenceMeasure):
-    def __init__(self, frame):
-        super().__init__(frame)
-        self._entropy_cache = {}
-    
-    def evaluate(self, state):
-        # Convert state to hashable key
-        key = tuple(sorted(state.items()))
-        
-        if key not in self._entropy_cache:
-            self._entropy_cache[key] = self._compute_entropy(state)
-        
-        return self._entropy_cache[key]
-```
-
-### Incremental Updates
-
-```python
-def step(self, state):
-    """Only recalculate affected constraints."""
-    var_to_flip = self._choose_variable(state)
-    affected_gates = self._get_affected_gates(var_to_flip)
-    
-    # Only evaluate affected gates
-    delta = self._incremental_entropy_change(state, var_to_flip, affected_gates)
-    
-    if delta < 0:
-        new_state = dict(state)
-        new_state[var_to_flip] = 1 - new_state[var_to_flip]
-        return new_state
-    
-    return state
+    print("Average ΔE by miner:")
+    for name, deltas in results.items():
+        print(f"  {name}: {sum(deltas)/len(deltas):.3f}")
 ```
 
 ---
 
 ## Deployment
 
-### Integration with INAI System
+### Miner File Structure
+
+```
+miners/
+├── base.py              # Base class (don't modify)
+├── myminer/
+│   ├── __init__.py
+│   └── miner.py         # Your miner class
+```
+
+### miner.py Template
 
 ```python
-from inai import MinerRunner
+"""
+MyMiner - Custom INAI Miner
 
-class MyCustomMiner(CoherenceMeasure):
-    # Your implementation
-    pass
+Philosophy: [Your philosophical principle]
+Strategy: [How it maps to algorithm]
+"""
 
-# Register with INAI
-runner = MinerRunner(
-    miner_class=MyCustomMiner,
-    miner_wallet='0x...',
-    operator_wallet='0x...',
-    private_key='0x...'
-)
+from miners.base import CoherenceMeasure
+import random
 
-# Start mining
-runner.run()
+class MyMinerCoherence(CoherenceMeasure):
+    """[One-line description]"""
+    
+    def __init__(self):
+        super().__init__()
+        self.name = "MyMiner"
+        self.principle = "my_principle"
+    
+    def measure_coherence(self, state, frame):
+        violations = self.count_unsatisfied(state, frame.constraints)
+        return violations / len(frame.constraints) if frame.constraints else 0
+    
+    def solve(self, frame):
+        """[Describe your strategy]"""
+        self._start_trajectory(frame)
+        state = self.random_initialization(frame)
+        step = 0
+        
+        # Your solving logic here
+        
+        return state
 ```
 
 ### Configuration
 
-```python
-config = {
-    'miner_type': 'MyCustomMiner',
-    'max_iters': 200,
-    'submission_interval': 900,  # seconds
-    'ipfs_endpoint': 'https://api.pinata.cloud',
-    'rpc_url': 'https://mainnet.base.org'
+```json
+{
+  "miner_name": "myminer",
+  "operator_wallet": "0x...",
+  "operator_private_key": "...",
+  "mining_interval_minutes": 15
 }
 ```
 
@@ -761,36 +693,36 @@ config = {
 ## Best Practices
 
 **Do:**
-- Record complete trajectories (verifiability)
-- Handle edge cases (None values, empty gates)
-- Test on diverse frame sizes
-- Document your philosophy
-- Optimize for both speed and quality
+- Call `_start_trajectory(frame)` at the beginning of `solve()`
+- Call `log_iteration()` for every state change
+- Use `flipped_var` parameter to track which variable changed
+- Use a global `step` counter (not loop iteration index)
+- Handle edge cases (empty constraints, no improvement possible)
+- Test on various frame sizes and ratios
 
 **Don't:**
-- Hardcode frame-specific solutions
-- Ignore constraint types (NOT, AND, OR, XOR)
+- Modify the base class
+- Skip trajectory logging (proofs won't verify)
+- Use `iteration` as step number in nested loops
 - Submit proofs with ΔE ≤ 0
-- Forget to handle gas optimization
-- Skip trajectory validation
+- Hardcode solutions for specific frames
 
 ---
 
 ## Resources
 
-- **Core Logic:** `core/logic.py`
-- **Reference Solver:** `core/solver.py`
-- **Verification:** `core/verify.py`
-- **Contract ABIs:** `artifacts/`
+- **Base Class:** `miners/base.py`
+- **Example Miners:** `miners/*/miner.py`
+- **Frame Generator:** `generate_frames.py`
+- **Protocol Spec:** [PROTOCOL_SPEC.md](PROTOCOL_SPEC.md)
 
 ---
 
 ## Community
 
-Share your miner designs:
-- GitHub Discussions
-- Discord #miner-dev channel
-- Research papers
+- **Discord:** [discord.gg/uc8Z9B7Xzj](https://discord.gg/uc8Z9B7Xzj)
+- **GitHub:** Share your miner designs
+- **Research:** Publish comparative studies
 
 ---
 

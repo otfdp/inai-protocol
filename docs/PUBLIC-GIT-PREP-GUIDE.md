@@ -160,6 +160,8 @@ INAI_TOKEN_ADDRESS=0x8Bc5B809Ed6AafA051da1bE5d1390DC27faa37Ca
 MINER_REGISTRY_ADDRESS=0xDbC6FEDf997440741DE2ddabBc69e2310e070757
 PROOF_LEDGER_ADDRESS=0xC3E28F1A61D4f9AEA3e9796cAc7039c2f2be7f78
 COUNCIL_REWARDS_ADDRESS=0xFAAb41FF7cD96e30CcAeAfAeCEe8b129b2f48ECB
+MARKETPLACE_REGISTRY_ADDRESS=0x71C07847E87ACce29ca00baCf830dB7b018f41d2
+COUNCIL_ACCESS_ADDRESS=0x641703f807e89373d7EdeD2bBf245D1b2F9AF153
 
 # Marketplace API
 MARKETPLACE_API=https://www.councilofinai.com/api
@@ -177,8 +179,8 @@ OPERATOR_WALLET=
 OPERATOR_PRIVATE_KEY=
 MINER_NAME=
 
-# Mining
-MINING_INTERVAL_MINUTES=60
+# Mining (15, 30, 60, or custom minutes)
+MINING_INTERVAL_MINUTES=15
 ```
 
 ---
@@ -186,24 +188,24 @@ MINING_INTERVAL_MINUTES=60
 ## 5. Documentation Structure
 
 ```
-inai-project/
+inai-protocol/
 ├── README.md                    # Main project overview
 ├── ARCHITECTURE.md              # System design
 ├── SETUP.md                     # Installation guide
 ├── DEPLOYMENT.md                # Raspberry Pi deployment
 ├── CONTRIBUTING.md              # How to contribute
-├── LICENSE                      # MIT, Apache 2.0, or GPL?
+├── LICENSE                      # MIT License
 ├── CODE_OF_CONDUCT.md          # Community guidelines
 │
 ├── docs/
-│   ├── PHILOSOPHY.md           # Proof-of-coherence explanation
-│   ├── SMART_CONTRACTS.md      # Contract documentation
-│   ├── API.md                  # Marketplace API docs
-│   ├── MINERS.md               # How to create custom miners
-│   └── TROUBLESHOOTING.md      # Common issues
+│   ├── PROTOCOL_SPEC.md        # Technical specification
+│   ├── CONTRACT_INTERACTION.md # Smart contract guide
+│   ├── CREATING_MINERS.md      # How to create custom miners
+│   ├── VERIFICATION.md         # Proof verification
+│   └── WHITEPAPER.md           # Research paper
 │
 ├── miners/
-│   ├── README.md               # Miner philosophy overview
+│   ├── base.py                 # Base class
 │   └── [60 miner folders]
 │
 ├── webapp/
@@ -254,8 +256,8 @@ INAI is a revolutionary blockchain-based AI system that generates intelligence t
 ### Installation
 
 \`\`\`bash
-git clone https://github.com/yourusername/inai-project.git
-cd inai-project
+git clone https://github.com/muvsatl/inai-protocol.git
+cd inai-protocol
 
 # Install dependencies
 pip install -r requirements.txt
@@ -296,40 +298,46 @@ Visit http://localhost:5000 to configure your miner.
 └─────────────────────────────────────────────┘
 \`\`\`
 
-## Smart Contracts
+## Smart Contracts (Base Mainnet)
 
-Deployed on Base Mainnet:
-
-- **INAI Token:** `0x8Bc5B809Ed6AafA051da1bE5d1390DC27faa37Ca`
-- **MinerRegistry:** `0xDbC6FEDf997440741DE2ddabBc69e2310e070757`
-- **ProofLedger:** `0xC3E28F1A61D4f9AEA3e9796cAc7039c2f2be7f78`
-
-See [SMART_CONTRACTS.md](docs/SMART_CONTRACTS.md) for full documentation.
+| Contract | Address |
+|----------|---------|
+| INAIToken | `0x8Bc5B809Ed6AafA051da1bE5d1390DC27faa37Ca` |
+| MinerRegistry | `0xDbC6FEDf997440741DE2ddabBc69e2310e070757` |
+| ProofLedger | `0xC3E28F1A61D4f9AEA3e9796cAc7039c2f2be7f78` |
+| CouncilRewards | `0xFAAb41FF7cD96e30CcAeAfAeCEe8b129b2f48ECB` |
+| MarketplaceRegistry | `0x71C07847E87ACce29ca00baCf830dB7b018f41d2` |
+| CouncilAccess | `0x641703f807e89373d7EdeD2bBf245D1b2F9AF153` |
 
 ## The 60 Miners
 
-Each miner embodies a distinct philosophical approach:
+Each miner embodies a distinct philosophical approach across 8 laboratories:
 
-- **Philosophy of Mind:** HardProblem, Qualia, OtherMinds, FreeWill...
-- **Epistemology:** Epistemic, Truth, Reference, Meaning...
-- **Ethics:** Utilitarian, Deontological, CareEthics...
-- **Physics:** Superposition, Entanglement, Thermodynamic...
+| Laboratory | Count | Focus |
+|------------|-------|-------|
+| Consciousness | 5 | Philosophy of mind, qualia, hard problem |
+| Ethics | 10 | Moral reasoning, care, virtue, justice |
+| Genesis | 5 | Epistemology, knowledge, free will |
+| Language | 10 | Meaning, reference, truth, speech acts |
+| Logic | 5 | Paradox, incompleteness, self-reference |
+| Metaphysics | 10 | Existence, identity, necessity, universals |
+| Physics | 10 | Causality, entropy, quantum mechanics |
+| Temporal | 5 | Time, presentism, eternalism, paradoxes |
 
-[Full miner list](docs/MINERS.md)
+See [CREATING_MINERS.md](docs/CREATING_MINERS.md) for full list.
 
 ## Documentation
 
 - [Architecture Overview](ARCHITECTURE.md)
-- [Installation & Setup](SETUP.md)
-- [Raspberry Pi Deployment](DEPLOYMENT.md)
-- [Creating Custom Miners](docs/MINERS.md)
-- [Smart Contract Integration](docs/SMART_CONTRACTS.md)
-- [Troubleshooting](docs/TROUBLESHOOTING.md)
+- [Protocol Specification](docs/PROTOCOL_SPEC.md)
+- [Contract Interaction](docs/CONTRACT_INTERACTION.md)
+- [Creating Custom Miners](docs/CREATING_MINERS.md)
+- [Verification](docs/VERIFICATION.md)
 
 ## Community
 
 - 🌐 Website: [councilofinai.com](https://www.councilofinai.com)
-- 💬 Discord: [Join us](https://discord.gg/inai)
+- 💬 Discord: [discord.gg/uc8Z9B7Xzj](https://discord.gg/uc8Z9B7Xzj)
 - 🐦 Twitter: [@CouncilOfINAI](https://twitter.com/CouncilOfINAI)
 
 ## Contributing
@@ -349,7 +357,7 @@ If you use INAI in your research, please cite:
   title={INAI: Intrinsic Network of Autonomous Intelligence},
   author={Fritz, Mike},
   year={2025},
-  url={https://github.com/yourusername/inai-project}
+  url={https://github.com/muvsatl/inai-protocol}
 }
 \`\`\`
 
@@ -528,7 +536,7 @@ git add .
 git commit -m "Initial commit: INAI proof-of-coherence system"
 
 # Add remote (after creating repo on GitHub)
-git remote add origin https://github.com/yourusername/inai-project.git
+git remote add origin https://github.com/muvsatl/inai-protocol.git
 
 # Push
 git branch -M main
@@ -569,10 +577,10 @@ git push -u origin main
 
 ### Announce on:
 - Twitter/X
+- Farcaster
 - Reddit (r/blockchain, r/ethereum, r/artificial)
 - Hacker News
-- Dev.to
-- Medium
+- Base Discord
 
 ---
 

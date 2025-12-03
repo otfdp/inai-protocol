@@ -26,6 +26,8 @@ ADDRESSES = {
     'MinerRegistry': '0xDbC6FEDf997440741DE2ddabBc69e2310e070757',
     'ProofLedger': '0xC3E28F1A61D4f9AEA3e9796cAc7039c2f2be7f78',
     'CouncilRewards': '0xFAAb41FF7cD96e30CcAeAfAeCEe8b129b2f48ECB',
+    'MarketplaceRegistry': '0x71C07847E87ACce29ca00baCf830dB7b018f41d2',
+    'CouncilAccess': '0x641703f807e89373d7EdeD2bBf245D1b2F9AF153',
 }
 
 # Base mainnet RPC

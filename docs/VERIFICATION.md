@@ -22,7 +22,6 @@ This guide shows you how.
 **What it checks:**
 - Miner has valid NFT
 - ΔE > 0 (entropy reduced)
-- Frame is active
 - Trajectory hash provided
 
 **Performed by:** ProofLedger contract automatically
@@ -41,7 +40,7 @@ This guide shows you how.
 **What it checks:**
 - Every step in trajectory
 - Entropy calculations
-- Gate evaluations
+- Constraint evaluations
 - Final state correctness
 
 **Performed by:** Researchers, auditors
@@ -80,6 +79,42 @@ print('Delta E:', proof[2] / 10**18)
 print('Timestamp:', proof[3])
 print('Trajectory CID:', proof[4])
 print('Verified:', proof[5])
+```
+
+---
+
+## Trajectory Structure
+
+Trajectories are stored on IPFS with this format:
+
+```json
+{
+  "frame_id": "frame_100v25c_abc123",
+  "miner": "Eternalism",
+  "steps": [
+    {
+      "step": 0,
+      "state": {"v0": 0, "v1": 1, "v2": 0},
+      "entropy": 0.84,
+      "flipped": null,
+      "action": "random_init"
+    },
+    {
+      "step": 1,
+      "state": {"v0": 1, "v1": 1, "v2": 0},
+      "entropy": 0.72,
+      "flipped": "v0",
+      "action": "flip"
+    },
+    {
+      "step": 2,
+      "state": {"v0": 1, "v1": 0, "v2": 0},
+      "entropy": 0.56,
+      "flipped": "v1",
+      "action": "flip"
+    }
+  ]
+}
 ```
 
 ---
@@ -125,18 +160,24 @@ def fetch_proof(frame_id, proof_index):
 def verify_trajectory_structure(trajectory):
     """Validate trajectory format."""
     
-    required_fields = ['state0', 'state1', 'deltaE', 'steps', 'history']
+    # Check required fields
+    if 'steps' not in trajectory:
+        return False, 'Missing steps field'
     
-    for field in required_fields:
-        if field not in trajectory:
-            return False, f'Missing field: {field}'
+    if not isinstance(trajectory['steps'], list):
+        return False, 'Steps must be list'
     
-    # Check history is list
-    if not isinstance(trajectory['history'], list):
-        return False, 'History must be list'
+    if len(trajectory['steps']) == 0:
+        return False, 'Steps cannot be empty'
+    
+    # Check each step has required fields
+    for i, step in enumerate(trajectory['steps']):
+        for field in ['step', 'state', 'entropy']:
+            if field not in step:
+                return False, f'Step {i} missing field: {field}'
     
     # Check monotonic entropy decrease
-    entropies = [step['entropy'] for step in trajectory['history']]
+    entropies = [step['entropy'] for step in trajectory['steps']]
     for i in range(1, len(entropies)):
         if entropies[i] > entropies[i-1] + 1e-6:  # Allow small numerical error
             return False, f'Entropy increased at step {i}'
@@ -147,40 +188,57 @@ def verify_trajectory_structure(trajectory):
 ### Step 3: Recompute Entropy
 
 ```python
-from logic import Frame, Gate, entropy
+def calculate_entropy(frame, state):
+    """Calculate entropy for a state."""
+    violations = sum(1 for c in frame['constraints'] if not evaluate_constraint(c, state))
+    return violations / len(frame['constraints']) if frame['constraints'] else 0
 
-def verify_entropy_calculation(frame_data, trajectory):
+def evaluate_constraint(constraint, state):
+    """Evaluate if constraint is satisfied."""
+    ctype = constraint['type']
+    inputs = constraint['inputs']
+    expected = constraint.get('expected', True)
+    
+    vals = [state.get(v, 0) for v in inputs]
+    a = vals[0]
+    b = vals[1] if len(vals) > 1 else None
+    
+    if ctype == 'must_true': result = a == 1
+    elif ctype == 'must_false': result = a == 0
+    elif ctype == 'and': result = a == 1 and b == 1
+    elif ctype == 'or': result = a == 1 or b == 1
+    elif ctype == 'xor': result = a != b
+    elif ctype == 'nand': result = not (a == 1 and b == 1)
+    elif ctype == 'nor': result = a == 0 and b == 0
+    elif ctype == 'implies': result = a == 0 or b == 1
+    elif ctype == 'equivalence': result = a == b
+    else: result = True
+    
+    return result == expected
+
+def verify_entropy_calculation(frame, trajectory):
     """Recompute and verify entropy values."""
     
-    # Parse frame
-    frame = Frame(
-        id=frame_data['id'],
-        vars=frame_data['vars'],
-        gates=[Gate(**g) for g in frame_data['gates']]
-    )
+    steps = trajectory['steps']
     
     # Verify initial entropy
-    state0 = trajectory['state0']
-    e0_claimed = trajectory['history'][0]['entropy']
-    e0_actual = entropy(frame, state0)
+    initial_state = steps[0]['state']
+    e0_claimed = steps[0]['entropy']
+    e0_actual = calculate_entropy(frame, initial_state)
     
     if abs(e0_actual - e0_claimed) > 1e-6:
-        return False, f'Initial entropy mismatch: {e0_actual} vs {e0_claimed}'
+        return False, f'Initial entropy mismatch: {e0_actual:.4f} vs {e0_claimed:.4f}'
     
     # Verify final entropy
-    state1 = trajectory['state1']
-    e1_claimed = trajectory['history'][-1]['entropy']
-    e1_actual = entropy(frame, state1)
+    final_state = steps[-1]['state']
+    e1_claimed = steps[-1]['entropy']
+    e1_actual = calculate_entropy(frame, final_state)
     
     if abs(e1_actual - e1_claimed) > 1e-6:
-        return False, f'Final entropy mismatch: {e1_actual} vs {e1_claimed}'
+        return False, f'Final entropy mismatch: {e1_actual:.4f} vs {e1_claimed:.4f}'
     
-    # Verify delta
-    delta_claimed = trajectory['deltaE']
+    # Calculate delta
     delta_actual = e0_actual - e1_actual
-    
-    if abs(delta_actual - delta_claimed) > 1e-6:
-        return False, f'Delta mismatch: {delta_actual} vs {delta_claimed}'
     
     return True, f'Entropy verified: ΔE = {delta_actual:.4f}'
 ```
@@ -188,33 +246,39 @@ def verify_entropy_calculation(frame_data, trajectory):
 ### Step 4: Verify Each Step
 
 ```python
-def verify_trajectory_steps(frame_data, trajectory):
+def verify_trajectory_steps(frame, trajectory):
     """Verify every step in the trajectory is valid."""
     
-    frame = Frame(
-        id=frame_data['id'],
-        vars=frame_data['vars'],
-        gates=[Gate(**g) for g in frame_data['gates']]
-    )
+    steps = trajectory['steps']
     
-    for i, step in enumerate(trajectory['history']):
+    for i, step in enumerate(steps):
         state = step['state']
         entropy_claimed = step['entropy']
         
         # Recompute entropy
-        entropy_actual = entropy(frame, state)
+        entropy_actual = calculate_entropy(frame, state)
         
         if abs(entropy_actual - entropy_claimed) > 1e-6:
             return False, f'Step {i} entropy mismatch'
         
-        # Verify state is valid (all vars 0, 1, or None)
+        # Verify state values are valid (0 or 1)
         for var, val in state.items():
-            if val not in [0, 1, None]:
+            if val not in [0, 1]:
                 return False, f'Invalid state value at step {i}: {var}={val}'
         
-        # Verify all frame vars present
-        if set(state.keys()) != set(frame.vars):
+        # Verify all frame variables present
+        if set(state.keys()) != set(frame['variables']):
             return False, f'State missing variables at step {i}'
+        
+        # Verify flipped variable (if not initial step)
+        if i > 0 and 'flipped' in step and step['flipped']:
+            prev_state = steps[i-1]['state']
+            flipped_var = step['flipped']
+            
+            # Check exactly one variable changed
+            changes = [v for v in state if state[v] != prev_state[v]]
+            if len(changes) != 1 or changes[0] != flipped_var:
+                return False, f'Step {i} flipped variable mismatch'
     
     return True, 'All steps valid'
 ```
@@ -229,7 +293,7 @@ def verify_proof_complete(frame_id, proof_index):
     
     # 1. Fetch data
     proof_data = fetch_proof(frame_id, proof_index)
-    frame_data = fetch_frame(frame_id)  # From marketplace API
+    frame = fetch_frame(frame_id)  # From your marketplace
     
     # 2. Verify structure
     valid, msg = verify_trajectory_structure(proof_data['trajectory'])
@@ -238,19 +302,22 @@ def verify_proof_complete(frame_id, proof_index):
     print('✓ Structure valid')
     
     # 3. Verify entropy
-    valid, msg = verify_entropy_calculation(frame_data, proof_data['trajectory'])
+    valid, msg = verify_entropy_calculation(frame, proof_data['trajectory'])
     if not valid:
         return False, f'Entropy invalid: {msg}'
     print(f'✓ {msg}')
     
     # 4. Verify steps
-    valid, msg = verify_trajectory_steps(frame_data, proof_data['trajectory'])
+    valid, msg = verify_trajectory_steps(frame, proof_data['trajectory'])
     if not valid:
         return False, f'Steps invalid: {msg}'
     print('✓ All steps valid')
     
     # 5. Verify on-chain delta matches
-    if abs(proof_data['delta_e'] - proof_data['trajectory']['deltaE']) > 1e-6:
+    steps = proof_data['trajectory']['steps']
+    trajectory_delta = steps[0]['entropy'] - steps[-1]['entropy']
+    
+    if abs(proof_data['delta_e'] - trajectory_delta) > 1e-6:
         return False, 'On-chain delta mismatch'
     print('✓ On-chain delta matches')
     
@@ -297,83 +364,28 @@ def verify_all_frame_proofs(frame_id):
     
     # Summary
     valid_count = sum(1 for r in results if r['valid'])
-    print(f'\n{valid_count}/{count} proofs valid')
+    print(f'\nResults: {valid_count}/{count} proofs valid')
     
     return results
-```
-
-### Verify Miner Performance
-
-```python
-def verify_miner_stats(miner_wallet):
-    """Verify all proofs from a specific miner."""
-    
-    # Get miner's proof count
-    registry = w3.eth.contract(
-        address='0xDbC6FEDf997440741DE2ddabBc69e2310e070757',
-        abi=miner_registry_abi
-    )
-    
-    miner_info = registry.functions.getMinerInfo(miner_wallet).call()
-    total_proofs = miner_info[2]
-    
-    print(f'Verifying {total_proofs} proofs from {miner_wallet}...')
-    
-    # Collect all proofs
-    proofs = get_proofs_by_miner(miner_wallet)
-    
-    stats = {
-        'total': len(proofs),
-        'valid': 0,
-        'avg_delta_e': 0,
-        'avg_steps': 0
-    }
-    
-    for proof in proofs:
-        try:
-            valid, msg = verify_proof_complete(proof['frame_id'], proof['index'])
-            if valid:
-                stats['valid'] += 1
-                stats['avg_delta_e'] += proof['delta_e']
-                stats['avg_steps'] += proof['trajectory']['steps']
-        except Exception as e:
-            print(f'Error verifying proof: {e}')
-    
-    if stats['valid'] > 0:
-        stats['avg_delta_e'] /= stats['valid']
-        stats['avg_steps'] /= stats['valid']
-    
-    return stats
 ```
 
 ---
 
 ## Fraud Detection
 
-### Detect Invalid Proofs
+### Identify Suspicious Proofs
 
 ```python
 def detect_fraud(frame_id):
-    """Scan for fraudulent proof submissions."""
+    """Detect potentially fraudulent proofs."""
     
     count = proof_ledger.functions.getFrameProofCount(frame_id).call()
     frauds = []
     
     for i in range(count):
         proof_data = fetch_proof(frame_id, i)
-        frame_data = fetch_frame(frame_id)
         
-        # Check for common fraud patterns
-        
-        # 1. Negative delta E
-        if proof_data['delta_e'] <= 0:
-            frauds.append({
-                'index': i,
-                'type': 'negative_delta',
-                'miner': proof_data['miner_wallet']
-            })
-        
-        # 2. Impossible entropy reduction
+        # 1. Delta E > 1.0 is impossible
         if proof_data['delta_e'] > 1.0:
             frauds.append({
                 'index': i,
@@ -381,7 +393,7 @@ def detect_fraud(frame_id):
                 'miner': proof_data['miner_wallet']
             })
         
-        # 3. Trajectory hash mismatch
+        # 2. Trajectory missing
         try:
             trajectory = requests.get(
                 f'https://gateway.pinata.cloud/ipfs/{proof_data["trajectory_cid"]}'
@@ -392,11 +404,13 @@ def detect_fraud(frame_id):
                 'type': 'missing_trajectory',
                 'miner': proof_data['miner_wallet']
             })
+            continue
         
-        # 4. Entropy not reduced
+        # 3. Entropy not reduced
         try:
-            e0 = trajectory['history'][0]['entropy']
-            e1 = trajectory['history'][-1]['entropy']
+            steps = trajectory['steps']
+            e0 = steps[0]['entropy']
+            e1 = steps[-1]['entropy']
             if e1 >= e0:
                 frauds.append({
                     'index': i,
@@ -427,7 +441,6 @@ Usage:
 """
 
 import argparse
-from verify import verify_proof_complete, verify_miner_stats, detect_fraud
 
 def main():
     parser = argparse.ArgumentParser(description='INAI Proof Verifier')
@@ -440,26 +453,15 @@ def main():
     args = parser.parse_args()
     
     if args.frame and args.proof is not None:
-        # Verify single proof
         valid, msg = verify_proof_complete(args.frame, args.proof)
         print(f'Result: {msg}')
         exit(0 if valid else 1)
     
     elif args.frame and args.all:
-        # Verify all proofs for frame
         results = verify_all_frame_proofs(args.frame)
         exit(0)
     
-    elif args.miner and args.all:
-        # Verify all proofs from miner
-        stats = verify_miner_stats(args.miner)
-        print(f'Valid: {stats["valid"]}/{stats["total"]}')
-        print(f'Avg ΔE: {stats["avg_delta_e"]:.4f}')
-        print(f'Avg steps: {stats["avg_steps"]:.1f}')
-        exit(0)
-    
     elif args.frame and args.detect_fraud:
-        # Detect fraud
         frauds = detect_fraud(args.frame)
         print(f'Found {len(frauds)} suspicious proofs')
         for fraud in frauds:
@@ -476,55 +478,6 @@ if __name__ == '__main__':
 
 ---
 
-## Monitoring Dashboard
-
-### Build a Verification Dashboard
-
-```python
-from flask import Flask, jsonify, render_template
-
-app = Flask(__name__)
-
-@app.route('/api/verify/<frame_id>/<int:proof_index>')
-def api_verify_proof(frame_id, proof_index):
-    """Verify a single proof."""
-    try:
-        valid, msg = verify_proof_complete(frame_id, proof_index)
-        return jsonify({
-            'valid': valid,
-            'message': msg,
-            'frame_id': frame_id,
-            'proof_index': proof_index
-        })
-    except Exception as e:
-        return jsonify({
-            'valid': False,
-            'message': str(e)
-        }), 500
-
-@app.route('/api/verify/frame/<frame_id>')
-def api_verify_frame(frame_id):
-    """Verify all proofs for a frame."""
-    results = verify_all_frame_proofs(frame_id)
-    return jsonify(results)
-
-@app.route('/api/verify/miner/<miner_wallet>')
-def api_verify_miner(miner_wallet):
-    """Verify all proofs from a miner."""
-    stats = verify_miner_stats(miner_wallet)
-    return jsonify(stats)
-
-@app.route('/')
-def index():
-    """Main dashboard."""
-    return render_template('verify_dashboard.html')
-
-if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5001)
-```
-
----
-
 ## Formal Verification
 
 ### Mathematical Proof of Correctness
@@ -533,14 +486,14 @@ if __name__ == '__main__':
 
 **Proof sketch:**
 
-1. **Frame validity:** Frame F consists of variables V and gates G
-2. **State validity:** States s₀ and s₁ assign values to all v ∈ V
-3. **Entropy definition:** E(s) = 1 - |{g ∈ G : satisfied(g, s)}| / |G|
+1. **Frame validity:** Frame F consists of variables V and constraints C
+2. **State validity:** States s₀ and sₙ assign values {0, 1} to all v ∈ V
+3. **Entropy definition:** E(s) = |{c ∈ C : ¬satisfied(c, s)}| / |C|
 4. **Monotonicity:** For all steps sᵢ → sᵢ₊₁ in trajectory, E(sᵢ₊₁) ≤ E(sᵢ)
-5. **Recomputation:** Verifier independently calculates E(s₀) and E(s₁)
-6. **Conclusion:** ΔE = E(s₀) - E(s₁) is deterministically verified
+5. **Recomputation:** Verifier independently calculates E(s₀) and E(sₙ)
+6. **Conclusion:** ΔE = E(s₀) - E(sₙ) is deterministically verified
 
-**Implication:** No trusted third party needed - verification is mathematical.
+**Implication:** No trusted third party needed — verification is mathematical.
 
 ---
 
@@ -549,6 +502,8 @@ if __name__ == '__main__':
 ### Handle Verification Failures
 
 ```python
+import time
+
 def robust_verify(frame_id, proof_index, max_retries=3):
     """Verification with retry logic for network issues."""
     
@@ -583,7 +538,7 @@ if not approx_equal(e0_actual, e0_claimed):
 
 ## Performance
 
-### Optimize Verification
+### Parallel Verification
 
 ```python
 from concurrent.futures import ThreadPoolExecutor
@@ -625,12 +580,14 @@ def analyze_verification_patterns(frame_ids):
             proof = fetch_proof(frame_id, i)
             valid, msg = verify_proof_complete(frame_id, i)
             
+            steps = proof['trajectory']['steps']
+            
             data.append({
                 'frame_id': frame_id,
                 'proof_index': i,
                 'miner': proof['miner_wallet'],
                 'delta_e': proof['delta_e'],
-                'steps': proof['trajectory']['steps'],
+                'num_steps': len(steps),
                 'valid': valid
             })
     
@@ -641,7 +598,7 @@ def analyze_verification_patterns(frame_ids):
     print(f'Total proofs: {len(df)}')
     print(f'Valid: {df["valid"].sum()} ({df["valid"].mean()*100:.1f}%)')
     print(f'Avg ΔE: {df[df["valid"]]["delta_e"].mean():.4f}')
-    print(f'Avg steps: {df[df["valid"]]["steps"].mean():.1f}')
+    print(f'Avg steps: {df[df["valid"]]["num_steps"].mean():.1f}')
     
     return df
 ```
@@ -652,7 +609,7 @@ def analyze_verification_patterns(frame_ids):
 
 - **Core Verification:** `core/verify.py`
 - **Logic Engine:** `core/logic.py`
-- **Contract ABIs:** `artifacts/`
+- **Contract ABIs:** `contracts/artifacts/`
 - **IPFS Gateway:** https://gateway.pinata.cloud
 
 ---
@@ -665,10 +622,10 @@ def analyze_verification_patterns(frame_ids):
 3. Ensure frame data is accessible
 4. Report persistent issues on Discord
 
-**For research questions:**
-- GitHub Discussions
-- Discord #verification channel
-- Email: research@inai.network
+**Questions:**
+- Discord: [discord.gg/uc8Z9B7Xzj](https://discord.gg/uc8Z9B7Xzj)
+- Email: dev@councilofinai.com
+- GitHub Issues
 
 ---
 

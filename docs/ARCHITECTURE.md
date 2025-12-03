@@ -72,7 +72,7 @@ Utility token for the INAI ecosystem.
 - Tradeable on Base DEXs
 
 **Token Economics:**
-- Initial supply: [TBD]
+- Initial supply: 50,000,000 INAI
 - Distribution: Mining rewards, liquidity, team, grants
 - Inflation: Determined by proof submission rate
 
@@ -194,7 +194,7 @@ Role-based access control for the system.
        ▼
 ┌─────────────────┐
 │ Marketplace API │
-│   (Off-chain)   │
+│   (Supabase)    │
 └────────┬────────┘
          │
          │ 2. Return Frame
@@ -242,7 +242,7 @@ Role-based access control for the system.
 ### Key Points
 
 **Off-Chain:**
-- Frame generation
+- Frame storage (Supabase)
 - Constraint solving
 - Trajectory storage (IPFS)
 
@@ -273,27 +273,42 @@ Where:
 
 ### Frame Structure
 
-```python
+```json
 {
-  "id": "frame_10v_3c_42",
-  "vars": ["v0", "v1", "v2", ...],
-  "gates": [
+  "id": "frame_100v25c_abc123",
+  "variables": ["v0", "v1", "v2", ...],
+  "constraints": [
     {
-      "type": "AND",
-      "inA": "v0",
-      "inB": "v1",
-      "out": "v2"
+      "id": "c0",
+      "type": "and",
+      "inputs": ["v0", "v1"],
+      "expected": true
     },
-    # More gates...
-  ]
+    {
+      "id": "c1",
+      "type": "implies",
+      "inputs": ["v2", "v3"],
+      "expected": true
+    }
+  ],
+  "initial_state": {"v0": 0, "v1": 1, ...},
+  "metadata": {
+    "num_variables": 100,
+    "num_constraints": 25,
+    "initial_entropy": 0.84
+  }
 }
 ```
 
-**Gate Types:**
-- `NOT`: Single input (¬A → out)
-- `AND`: Two inputs (A ∧ B → out)
-- `OR`: Two inputs (A ∨ B → out)
-- `XOR`: Two inputs (A ⊕ B → out)
+**Constraint Types:**
+- `must_true` / `must_false`: Unary (single variable)
+- `and`: A ∧ B
+- `or`: A ∨ B
+- `xor`: A ⊕ B
+- `nand`: ¬(A ∧ B)
+- `nor`: ¬(A ∨ B)
+- `implies`: A → B
+- `equivalence`: A ↔ B
 
 ### Solving Process
 
@@ -301,17 +316,19 @@ Where:
 
 **Example:**
 ```
-Initial State: v0=?, v1=?, v2=?
-Gates: v2 = v0 AND v1
-       v2 = v0 OR v1
+Initial State: v0=0, v1=0, v2=0
+Constraints: 
+  c0: v0 AND v1 = true
+  c1: v0 OR v2 = true
 
-Initial E = 1.0 (undefined variables)
+Initial: c0=❌, c1=❌ → E = 1.0
 
-Attempt 1: v0=1, v1=1, v2=1
-  v2 = 1 AND 1 = 1 ✓
-  v2 = 1 OR 1 = 1 ✓
-  E = 0.0 (both satisfied)
-  ΔE = 1.0 - 0.0 = 1.0
+After solving: v0=1, v1=1, v2=0
+  c0: 1 AND 1 = true ✓
+  c1: 1 OR 0 = true ✓
+  
+Final: E = 0.0
+ΔE = 1.0 - 0.0 = 1.0
 ```
 
 ---
@@ -320,29 +337,30 @@ Attempt 1: v0=1, v1=1, v2=1
 
 ### The 60 Approaches
 
-Each miner embodies a unique philosophical perspective:
+Each miner embodies a unique philosophical perspective organized into 8 laboratories:
+
+| Laboratory | Miners | Focus |
+|------------|--------|-------|
+| Consciousness | 5 | Philosophy of mind, qualia, hard problem |
+| Ethics | 10 | Moral reasoning, care, virtue, justice |
+| Genesis | 5 | Epistemology, knowledge, free will |
+| Language | 10 | Meaning, reference, truth, speech acts |
+| Logic | 5 | Paradox, incompleteness, self-reference |
+| Metaphysics | 10 | Existence, identity, necessity, universals |
+| Physics | 10 | Causality, entropy, quantum mechanics |
+| Temporal | 5 | Time, presentism, eternalism, paradoxes |
 
 **Example: CareEthics**
 - Philosophy: Relationships and care-based ethics
 - Strategy: Prioritizes maintaining existing satisfied constraints
 - Trade-off: May be slower but more stable
 
-**Example: Pragmatic**
-- Philosophy: Pragmatism and practical outcomes
-- Strategy: Greedy optimization, quick local improvements
-- Trade-off: Faster but may get stuck in local minima
+**Example: Thermodynamic**
+- Philosophy: Second law of thermodynamics
+- Strategy: Strict entropy descent, never accepts increases
+- Trade-off: Fast but may get stuck in local minima
 
-**All 60 Categories:**
-- Philosophy of Mind (8 miners)
-- Epistemology (6 miners)
-- Ethics (8 miners)
-- Metaphysics (10 miners)
-- Logic & Language (8 miners)
-- Time & Space (6 miners)
-- Physics & Quantum (7 miners)
-- Social & Political (7 miners)
-
-[Full list with descriptions →](docs/MINERS.md)
+See [CREATING_MINERS.md](CREATING_MINERS.md) for full list and implementation details.
 
 ---
 
@@ -417,7 +435,7 @@ All proofs verified on-chain before reward.
 
 **Required Interactions:**
 1. MinerRegistry: Claim NFT
-2. MarketplaceRegistry: Fetch frames
+2. Supabase API: Fetch frames
 3. ProofLedger: Submit proofs
 4. IPFS: Store trajectories
 
@@ -437,22 +455,16 @@ All proofs verified on-chain before reward.
 
 ---
 
-## Future Developments
+## Contract Addresses (Base Mainnet)
 
-### Planned Features
-
-**Phase 1 (Current):** Base L2 deployment
-**Phase 2 (Q2 2026):** INAI L3 custom chain
-**Phase 3 (Q4 2026):** DAO governance
-**Phase 4 (2027):** Cross-chain bridges
-
-### Research Directions
-
-- Multi-variable frames (beyond Boolean)
-- Continuous constraint systems
-- Hybrid human-AI mining
-- Automated frame generation
-- Advanced reward mechanisms
+| Contract | Address |
+|----------|---------|
+| INAIToken | `0x8Bc5B809Ed6AafA051da1bE5d1390DC27faa37Ca` |
+| MinerRegistry | `0xDbC6FEDf997440741DE2ddabBc69e2310e070757` |
+| ProofLedger | `0xC3E28F1A61D4f9AEA3e9796cAc7039c2f2be7f78` |
+| CouncilRewards | `0xFAAb41FF7cD96e30CcAeAfAeCEe8b129b2f48ECB` |
+| MarketplaceRegistry | `0x71C07847E87ACce29ca00baCf830dB7b018f41d2` |
+| CouncilAccess | `0x641703f807e89373d7EdeD2bBf245D1b2F9AF153` |
 
 ---
 
@@ -462,6 +474,7 @@ All proofs verified on-chain before reward.
 - [Contract Interaction Guide](CONTRACT_INTERACTION.md)
 - [Creating Miners](CREATING_MINERS.md)
 - [Protocol Specification](PROTOCOL_SPEC.md)
+- [Verification](VERIFICATION.md)
 
 ---
 
