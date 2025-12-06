@@ -24,8 +24,8 @@ INAI is a revolutionary blockchain-based AI system that generates intelligence t
 
 **Deployed on Base Mainnet:**
 - 💎 **INAI Token:** [`0x8Bc5B809Ed6AafA051da1bE5d1390DC27faa37Ca`](https://basescan.org/address/0x8Bc5B809Ed6AafA051da1bE5d1390DC27faa37Ca)
-- 🏛️ **MinerRegistry:** [`0xDbC6FEDf997440741DE2ddabBc69e2310e070757`](https://basescan.org/address/0xDbC6FEDf997440741DE2ddabBc69e2310e070757)
-- ⬡ **ProofLedger:** [`0xC3E28F1A61D4f9AEA3e9796cAc7039c2f2be7f78`](https://basescan.org/address/0xC3E28F1A61D4f9AEA3e9796cAc7039c2f2be7f78)
+- 🏛️ **MinerRegistry:** [`0x88b9fEdA0D73cDd03A40d600216049bf2963a275`](https://basescan.org/address/0x88b9fEdA0D73cDd03A40d600216049bf2963a275)
+- ⬡ **ProofLedger:** [`0xa0fEAa005789b48b529D660132B1E0B823e0853c`](https://basescan.org/address/0xa0fEAa005789b48b529D660132B1E0B823e0853c)
 
 [**View all contracts →**](contracts/addresses.json)
 

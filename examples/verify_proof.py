@@ -25,7 +25,7 @@ from pathlib import Path
 from web3 import Web3
 
 # Contract addresses
-PROOF_LEDGER_ADDRESS = '0xC3E28F1A61D4f9AEA3e9796cAc7039c2f2be7f78'
+PROOF_LEDGER_ADDRESS = '0xa0fEAa005789b48b529D660132B1E0B823e0853c'
 BASE_RPC = 'https://mainnet.base.org'
 IPFS_GATEWAY = 'https://gateway.pinata.cloud'
 

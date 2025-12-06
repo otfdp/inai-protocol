@@ -26,9 +26,9 @@ Complete guide for interacting with INAI smart contracts on Base mainnet.
 | Contract | Address |
 |----------|---------|
 | INAIToken | `0x8Bc5B809Ed6AafA051da1bE5d1390DC27faa37Ca` |
-| MinerRegistry | `0xDbC6FEDf997440741DE2ddabBc69e2310e070757` |
-| ProofLedger | `0xC3E28F1A61D4f9AEA3e9796cAc7039c2f2be7f78` |
-| CouncilRewards | `0xFAAb41FF7cD96e30CcAeAfAeCEe8b129b2f48ECB` |
+| MinerRegistry | `0x88b9fEdA0D73cDd03A40d600216049bf2963a275` |
+| ProofLedger | `0xa0fEAa005789b48b529D660132B1E0B823e0853c` |
+| CouncilRewards | `0x8c152de9ea0FDD80d09dAEf762b2201DdD4749B2` |
 | MarketplaceRegistry | `0x71C07847E87ACce29ca00baCf830dB7b018f41d2` |
 | CouncilAccess | `0x641703f807e89373d7EdeD2bBf245D1b2F9AF153` |
 
@@ -58,9 +58,9 @@ const wallet = new ethers.Wallet(PRIVATE_KEY, provider);
 // Contract addresses
 const ADDRESSES = {
   INAIToken: '0x8Bc5B809Ed6AafA051da1bE5d1390DC27faa37Ca',
-  MinerRegistry: '0xDbC6FEDf997440741DE2ddabBc69e2310e070757',
-  ProofLedger: '0xC3E28F1A61D4f9AEA3e9796cAc7039c2f2be7f78',
-  CouncilRewards: '0xFAAb41FF7cD96e30CcAeAfAeCEe8b129b2f48ECB'
+  MinerRegistry: '0x88b9fEdA0D73cDd03A40d600216049bf2963a275',
+  ProofLedger: '0xa0fEAa005789b48b529D660132B1E0B823e0853c',
+  CouncilRewards: '0x8c152de9ea0FDD80d09dAEf762b2201DdD4749B2'
 };
 ```
 
@@ -81,10 +81,10 @@ account = w3.eth.account.from_key(PRIVATE_KEY)
 
 # Contract addresses
 ADDRESSES = {
-    'INAIToken': '0x8Bc5B809Ed6AafA051da1bE5d1390DC27faa37Ca',
-    'MinerRegistry': '0xDbC6FEDf997440741DE2ddabBc69e2310e070757',
-    'ProofLedger': '0xC3E28F1A61D4f9AEA3e9796cAc7039c2f2be7f78',
-    'CouncilRewards': '0xFAAb41FF7cD96e30CcAeAfAeCEe8b129b2f48ECB'
+  INAIToken: '0x8Bc5B809Ed6AafA051da1bE5d1390DC27faa37Ca',
+  MinerRegistry: '0x88b9fEdA0D73cDd03A40d600216049bf2963a275',
+  ProofLedger: '0xa0fEAa005789b48b529D660132B1E0B823e0853c',
+  CouncilRewards: '0x8c152de9ea0FDD80d09dAEf762b2201DdD4749B2'
 }
 ```
 

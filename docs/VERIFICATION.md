@@ -63,7 +63,7 @@ with open('abis/ProofLedger.json') as f:
     abi = json.load(f)
 
 proof_ledger = w3.eth.contract(
-    address='0xC3E28F1A61D4f9AEA3e9796cAc7039c2f2be7f78',
+    address='0xa0fEAa005789b48b529D660132B1E0B823e0853c',
     abi=abi
 )
 
